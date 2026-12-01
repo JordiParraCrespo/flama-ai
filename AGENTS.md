@@ -450,5 +450,6 @@ can use `pnpm exec turbo run dev --filter=!@flama/mobile --concurrency=20`
 - Compression, cache headers and the Content-Security-Policy for the SPAs live
   in `apps/web/nginx.conf` (and `apps/admin-web/nginx.conf`, with that
   plugin). A new third-party
-  origin goes in `CSP_EXTRA_ORIGINS`; anything the browser must run before
+  origin goes in `CSP_CONNECT_ORIGINS`, and in `CSP_SCRIPT_ORIGINS` only if
+  it serves script the app runs; anything the browser must run before
   React is a file in `public/`, the policy admits no inline script
