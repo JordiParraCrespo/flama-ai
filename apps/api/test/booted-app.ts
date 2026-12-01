@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { SanitizePipe } from '@flama/backend-core';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { ZodValidationPipe } from 'nestjs-zod';
 import { GenericContainer, type StartedTestContainer, Wait } from 'testcontainers';
 import { DataSource } from 'typeorm';
 import { runAllMigrations } from './run-migrations';
@@ -16,7 +18,8 @@ export interface BootedApp {
 
 /**
  * Boot `AppModule` the way `main.ts` serves it (`/api` prefix, URI
- * versioning), over a migrated Postgres and a Redis in containers.
+ * versioning, the global sanitize and Zod pipes), over a migrated Postgres
+ * and a Redis in containers.
  *
  * `env` is set before `AppModule` is imported: Better Auth reads its
  * configuration (`AUTH_RATE_LIMIT_ENABLED`, `TRUST_PROXY`, the database) at
@@ -53,6 +56,9 @@ export async function bootApp(env: Record<string, string> = {}): Promise<BootedA
   const { VersioningType } = await import('@nestjs/common');
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+  // As `main.ts` does: without the Zod pipe a body reaches the handler
+  // unparsed, with none of its schema's defaults applied.
+  app.useGlobalPipes(new SanitizePipe(), new ZodValidationPipe());
   await app.listen(0);
 
   return {
