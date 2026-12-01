@@ -141,5 +141,6 @@ Notes:
   (`@Index('IDX_x', ['a', 'b'], { where: '"deletedAt" IS NULL' })`);
   expression, GIN, BRIN and mixed-direction indexes are declared with
   `synchronize: false` so TypeORM never tries to rebuild them.
-- Register the entity in `apps/api/src/config/data-source.ts` and in the
-  module's `TypeOrmModule.forFeature([...])`.
+- Register the entity in the module's `TypeOrmModule.forFeature([...])`. The
+  TypeORM CLI and the seed find it by its path
+  (`apps/api/src/config/entity-paths.ts`), so it adds no line anywhere else.

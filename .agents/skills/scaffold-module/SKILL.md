@@ -148,9 +148,9 @@ reason to have a port, not a reason to skip the contract.
 export class <Module>Module {}
 ```
 
-Then register `<Module>Module` in `apps/api/src/app.module.ts`, and register
-any new ORM entity in `src/config/data-source.ts` and `src/database/seed.ts`
-as well.
+Then register `<Module>Module` in `apps/api/src/app.module.ts`. An ORM entity
+needs nothing beyond `forFeature`: the TypeORM CLI and the seed find every
+`<module>/database/*.orm-entity.ts` by path (`src/config/entity-paths.ts`).
 
 Give the module an entry in `apps/api/module-graph.json`, listing the modules
 it imports from (`auth` and `authz` need no line). `pnpm check:api-structure`
