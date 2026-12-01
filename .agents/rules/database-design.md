@@ -3,6 +3,8 @@ paths:
   - "apps/api/src/migrations/**/*"
   - "apps/api/src/**/database/**/*"
   - "apps/api/src/config/data-source.ts"
+  - "apps/api/src/config/cli-data-source.ts"
+  - "apps/api/src/config/entity-paths.ts"
 ---
 
 # Database Design Rules
@@ -380,8 +382,10 @@ Design for the table at a hundred times today's size.
   status changes) are bounded: by a snapshot (`"createdAt" <= $requestTime`,
   so rows arriving mid-request are not swept up) and by batch size, served by
   an index that matches the filter.
-- A new ORM entity is added to the `entities` list in
-  `apps/api/src/config/data-source.ts`.
+- A new ORM entity lives in its module's `database/<table>.orm-entity.ts` and
+  is registered in that module's `TypeOrmModule.forFeature`. The TypeORM CLI
+  and the seed find it there by path (`apps/api/src/config/entity-paths.ts`);
+  there is no central list to add it to.
 
 ## Review checklist
 
@@ -402,7 +406,8 @@ Before a migration is done, each of these holds:
 9. The migration is safe on a table with rows (no long lock held on a hot
    table, no unbatched backfill), and `down()` reverses it.
 10. The ORM entity mirrors the SQL (columns, uniques, checks, index names and
-    partial predicates), and is registered in `data-source.ts`.
+    partial predicates), lives in `<module>/database/*.orm-entity.ts` and is
+    registered in its module's `TypeOrmModule.forFeature`.
 11. Every rule of the form "may not be deleted while..." is a `NO ACTION`
     foreign key, not only an application check.
 12. The migration ran on a real Postgres (`check-migration.mjs` in the

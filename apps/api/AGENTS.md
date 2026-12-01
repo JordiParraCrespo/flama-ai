@@ -88,10 +88,13 @@ Config is composed from `registerAs` factories in `src/config/` (`app`,
 never a sentinel default or `getOrThrow`) so the app boots without those env
 vars; each such feature is declared in `src/capabilities/capabilities.module.ts`,
 logged at startup, and the client-facing subset (`CLIENT_CAPABILITIES`) is
-served by `GET /health/capabilities` — see `api-config.md`. The TypeORM CLI datasource
-(`src/config/data-source.ts`) and the seed (`src/database/seed.ts`) keep their
-own explicit `entities` arrays: **register every new ORM entity in both**, plus
-the module's `TypeOrmModule.forFeature`.
+served by `GET /health/capabilities` — see `api-config.md`. An ORM entity is
+registered once, in its module's `TypeOrmModule.forFeature`: the TypeORM CLI
+datasource (`src/config/data-source.ts`) and the seed (`src/database/seed.ts`)
+share `src/config/cli-data-source.ts`, which finds every
+`<module>/database/*.orm-entity.ts` by path (`src/config/entity-paths.ts`), and
+`src/config/__tests__/entity-paths.spec.ts` fails on an entity declared
+anywhere else.
 
 ## Commands
 

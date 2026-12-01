@@ -376,8 +376,17 @@ graph can still be unnavigable.
 
 - **`scripts/check-api-structure.mjs`** is the module contract above, executable
   — the closed directory set, the file names each admits, use-case slice
-  completeness, the dissolved buckets, the route rule and the line caps. Run
-  `pnpm check:api-structure`.
+  completeness, the dissolved buckets, the route rule and the line caps. Beside
+  it, **`scripts/check-api-module-graph.mjs`** holds the module graph on
+  dependency-cruiser's own edges: `apps/api/module-graph.json` lists which
+  module may import from which (`auth` and `authz` are the kernel and need no
+  entry as a target). A module that starts importing from one it is not listed
+  against fails, so a new coupling between features is a reviewed edit to
+  that file; a listed edge nothing uses any more fails until it is deleted, so
+  the graph only shrinks on its own. An optional feature's entry and edges are
+  `json` edits of its `features.json` entry, so a prune takes them out and a
+  plugin install puts its own in; a plugin's module the graph does not name
+  yet is left out and named in the output. Run `pnpm check:api-structure`.
 - **`.dependency-cruiser.cjs`** encodes the boundaries (domain purity, no
   outward domain imports, handlers use ports not adapters, controllers go
   through the bus, TypeORM and Better Auth stay behind adapters, no cross-slice

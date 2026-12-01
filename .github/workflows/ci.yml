@@ -74,8 +74,9 @@ jobs:
       - name: Agent git guard
         run: pnpm check:hooks
       # The API module contract: the closed set of layer directories, the file
-      # names each admits, use-case slice completeness and the line caps.
-      # Import rules are dependency-cruiser's, below.
+      # names each admits, use-case slice completeness and the line caps, and
+      # which module may import from which (apps/api/module-graph.json).
+      # Import rules inside a module are dependency-cruiser's, below.
       - name: API structure
         run: pnpm check:api-structure
       # flama:begin web|mobile
