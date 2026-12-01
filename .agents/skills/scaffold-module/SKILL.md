@@ -152,6 +152,10 @@ Then register `<Module>Module` in `apps/api/src/app.module.ts`, and register
 any new ORM entity in `src/config/data-source.ts` and `src/database/seed.ts`
 as well.
 
+Give the module an entry in `apps/api/module-graph.json`, listing the modules
+it imports from (`auth` and `authz` need no line). `pnpm check:api-structure`
+fails on an import the graph does not list, and on a listed one nothing uses.
+
 ## After scaffolding
 
 1. Fill in real domain logic and invariants (`validate()`).

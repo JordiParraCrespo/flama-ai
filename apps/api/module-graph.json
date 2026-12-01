@@ -1,0 +1,13 @@
+{
+  "$comment": "Which API module may import from which. Checked by scripts/check-api-module-graph.mjs (pnpm check:api-structure); auth and authz are the kernel and need no entry as a target. A new edge is a reviewed edit here; an unused one fails until it is deleted. An optional feature's entry and edges are json edits of its features.json entry, so a prune or a plugin install keeps this exact.",
+  "modules": {
+    "auth": ["organizations", "users"],
+    "authz": ["organizations", "roles", "users"],
+    "health": ["capabilities"],
+    "organizations": ["roles", "users"],
+    "outbox": ["queue"],
+    "profile": ["users"],
+    "queue": ["profile"],
+    "roles": ["users"]
+  }
+}

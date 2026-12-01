@@ -128,6 +128,24 @@
             }
           },
           "needs": "packages/frontend/consumer"
+        },
+        {
+          "file": "apps/api/module-graph.json",
+          "path": ["modules"],
+          "set": { "organizations": ["roles", "users"] },
+          "setAt": [3]
+        },
+        {
+          "file": "apps/api/module-graph.json",
+          "path": ["modules", "auth"],
+          "remove": ["organizations"],
+          "at": [0]
+        },
+        {
+          "file": "apps/api/module-graph.json",
+          "path": ["modules", "authz"],
+          "remove": ["organizations"],
+          "at": [0]
         }
       ],
       "regenerate": ["generate:api-client", "generate:openapi"]
