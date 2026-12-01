@@ -8,39 +8,18 @@ import { userAdditionalFields } from '@flama/auth';
 import { Logger } from '@nestjs/common';
 import { betterAuth } from 'better-auth';
 import { admin, bearer, twoFactor } from 'better-auth/plugins';
-import { adminAc, defaultAc, userAc } from 'better-auth/plugins/admin/access';
 import { Pool } from 'pg';
 import { orUndefined } from '../../config/env';
+import { adminPluginRoles } from './admin-roles.util';
 import { emailQueue, enqueueEmailBestEffort } from './email-queue.util';
 import { accountLinking, socialProviders } from './oauth-providers.config';
 // flama:plugins auth-plugin-imports
 
 // flama:begin organizations
+import { CLOSED_ORGANIZATION_PATHS } from './closed-auth-paths.util';
 import { organizationPlugin, withActiveOrganization } from './organization-plugin.config';
 
 // flama:end organizations
-
-/**
- * Access-control roles for the admin plugin. Every name listed in `adminRoles`
- * must be defined here, so `superadmin` is given the full admin statement set
- * (including `impersonate-admins`, which plain `admin` lacks). `admin`/`user`
- * reuse Better Auth's built-in roles.
- */
-const superadminAc = defaultAc.newRole({
-  user: [
-    'create',
-    'list',
-    'set-role',
-    'ban',
-    'impersonate',
-    'impersonate-admins',
-    'delete',
-    'set-password',
-    'get',
-    'update',
-  ],
-  session: ['list', 'revoke', 'delete'],
-});
 
 const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:3000';
 // flama:begin mobile
@@ -82,6 +61,14 @@ const adminUserIds = (process.env.BETTER_AUTH_ADMIN_USER_IDS ?? '')
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3001',
   basePath: '/api/auth',
+  disabledPaths: [
+    // flama:begin organizations
+    // Better Auth's organization writes, closed to HTTP clients: the façade is
+    // the one door, so the roster never changes without the application role
+    // that goes with it (`closed-auth-paths.util.ts`). `auth.api.*` is unaffected.
+    ...CLOSED_ORGANIZATION_PATHS,
+    // flama:end organizations
+  ],
   secret: process.env.BETTER_AUTH_SECRET,
   database: pool,
   trustedOrigins: [
@@ -259,11 +246,11 @@ export const auth = betterAuth({
     // flama:plugins auth-plugins
     admin({
       // Users whose `role` is one of these can call the admin plugin endpoints
-      // (list/ban/impersonate/set-role/...). CASL still governs the app's own
-      // REST routes; this only gates `/api/auth/admin/*`. Every admin role must
-      // be defined in `roles` below (the built-in `admin`/`user` reuse Better
-      // Auth's own access-control roles; `superadmin` gets the full statement set).
-      roles: { superadmin: superadminAc, admin: adminAc, user: userAc },
+      // (list/ban/impersonate/...; set-role is a superadmin's alone). CASL
+      // still governs the app's own REST routes; this only gates
+      // `/api/auth/admin/*`. Every admin role must be defined in `roles`
+      // (`admin-roles.util.ts` says what each holds and why).
+      roles: adminPluginRoles,
       adminRoles: ['superadmin', 'admin'],
       defaultRole: 'user',
       adminUserIds,

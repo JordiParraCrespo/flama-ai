@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { OutboxMessageSchema, OutboxService } from '@flama/backend-ddd';
 import { GenericContainer, type StartedTestContainer, Wait } from 'testcontainers';
 import { DataSource } from 'typeorm';
 import { Session } from '../src/auth/database/session.orm-entity';
@@ -36,6 +37,7 @@ describe('Organization access (integration)', () => {
       type: 'postgres',
       url: `postgres://test:test@${pgContainer.getHost()}:${pgContainer.getMappedPort(5432)}/test`,
       entities: [
+        OutboxMessageSchema,
         Session,
         AccessGrantOrmEntity,
         InvitationOrmEntity,
@@ -119,18 +121,29 @@ describe('Organization access (integration)', () => {
       `SELECT "activeOrganizationId" FROM "session" WHERE "id" = $1`,
       [ids.session],
     );
-    return { roles, grants, activeOrganizationId };
+    const [{ ended }] = await dataSource.query(
+      `SELECT count(*)::int AS ended FROM "outbox_message"
+        WHERE "eventName" = 'MembershipEndedDomainEvent' AND "aggregateId" = $1`,
+      [ids.left],
+    );
+    return { roles, grants, activeOrganizationId, ended };
   }
 
   it('takes the roles and grants, and moves the session to an organization still held, never the one left', async () => {
     const ids = await seedMembership();
 
-    await new OrganizationAccessRepository(dataSource, userRoles).revokeFor(ids.user, ids.left);
+    await new OrganizationAccessRepository(
+      dataSource,
+      userRoles,
+      new OutboxService(dataSource),
+    ).revokeFor(ids.user, ids.left);
 
     expect(await whatRemains(ids)).toEqual({
       roles: 0,
       grants: 0,
       activeOrganizationId: ids.kept,
+      // What a module keeping something per membership listens on.
+      ended: 1,
     });
   });
 
@@ -152,16 +165,18 @@ describe('Organization access (integration)', () => {
     };
 
     await expect(
-      new OrganizationAccessRepository(dataSource, failingAfterTheRoles).revokeFor(
-        ids.user,
-        ids.left,
-      ),
+      new OrganizationAccessRepository(
+        dataSource,
+        failingAfterTheRoles,
+        new OutboxService(dataSource),
+      ).revokeFor(ids.user, ids.left),
     ).rejects.toThrow('the next write failed');
 
     expect(await whatRemains(ids)).toEqual({
       roles: 1,
       grants: 1,
       activeOrganizationId: ids.left,
+      ended: 0,
     });
   });
 
@@ -177,7 +192,12 @@ describe('Organization access (integration)', () => {
 
     await dataSource.query(`DELETE FROM "organization" WHERE "id" = $1`, [ids.left]);
 
-    expect(await whatRemains(ids)).toEqual({ roles: 0, grants: 0, activeOrganizationId: null });
+    expect(await whatRemains(ids)).toEqual({
+      roles: 0,
+      grants: 0,
+      activeOrganizationId: null,
+      ended: 0,
+    });
   });
 
   /**
