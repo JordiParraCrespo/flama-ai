@@ -778,6 +778,8 @@ function prune(manifest, removedIds, options) {
     }
   }
 
+  rebaselineDuplication();
+
   // Generated files follow the code, not the markers (see SCAN_SKIP), so a
   // feature that shaped them says how to rebuild them without it.
   const regenerate = regenerateSteps(features.map((id) => manifest.features[id]));
@@ -839,6 +841,23 @@ export function runRegenerate(steps) {
     } catch {
       fail(`${step} failed. Everything else is done; run it again once the cause is fixed.`);
     }
+  }
+}
+
+/**
+ * Set the duplication budget to the tree as it now stands. Its shares are over
+ * every line, so a feature that goes with few copies leaves a higher share
+ * behind, and a plugin brings copies of its own: neither is a copy the project
+ * added, so the command that changed the tree moves the ceiling with it.
+ */
+export function rebaselineDuplication() {
+  const script = join(ROOT, 'scripts', 'check-duplication.mjs');
+  // A project that dropped the check has no budget to set.
+  if (!existsSync(script)) return;
+  try {
+    execFileSync('node', [script, '--rebaseline'], { cwd: ROOT, stdio: 'inherit' });
+  } catch {
+    fail('scripts/check-duplication.mjs --rebaseline failed. Everything else is done.');
   }
 }
 

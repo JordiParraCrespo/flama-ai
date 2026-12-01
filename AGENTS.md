@@ -361,6 +361,7 @@ pnpm ci:local           # The CI suite, locally, over what this branch affects â
 pnpm arch               # Architecture boundaries (dependency-cruiser), API and frontend
 pnpm check:structure    # Frontend layout contract: feature names, kinds, route cap, docs
 pnpm check:compiler     # React Compiler bailouts per app; fails on a file outside its baseline
+pnpm check:duplication  # Copied code under its budget (scripts/duplication-budget.json)
 # flama:begin web
 pnpm check:singletons   # One installed copy of each module-state library for apps/web (pnpm-lock.yaml)
 # flama:end web
