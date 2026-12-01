@@ -418,6 +418,56 @@ test('a feature that shapes generated files says how to rebuild them, both ways'
   assert.match(out, /Removed beta\. Next: pnpm install, pnpm generate:x/);
 });
 
+test('an install and its removal each set the duplication budget to the tree they leave', () => {
+  // The budget is a share of every line, so a plugin that carries a copy of
+  // its own would fail `check:duplication` in the project it was added to,
+  // and its removal would leave a ceiling with room for that copy.
+  const project = fixture();
+  cpSync(
+    join(ROOT, 'scripts/check-duplication.mjs'),
+    join(project, 'scripts/check-duplication.mjs'),
+  );
+  const budgetPath = join(project, 'scripts/duplication-budget.json');
+  const budget = { window: 10, production: { maxPercent: 0 }, tests: { maxPercent: 0 } };
+  writeFileSync(budgetPath, `${JSON.stringify(budget, null, 2)}\n`);
+  mkdirSync(join(project, 'apps', 'alpha'), { recursive: true });
+  writeFileSync(join(project, 'apps', 'alpha', 'one.ts'), 'export const one = 1;\n');
+  execFileSync('git', ['-C', project, 'add', '-A']);
+  execFileSync('git', [
+    '-C',
+    project,
+    '-c',
+    'user.name=t',
+    '-c',
+    'user.email=t@t',
+    'commit',
+    '-qm',
+    'y',
+  ]);
+
+  const from = mkdtempSync(join(tmpdir(), 'flama-source-'));
+  const manifest = {
+    id: 'beta',
+    feature: { title: 'Beta', summary: 'beta', identifiers: ['beta-app'], paths: ['apps/beta'] },
+    files: { 'apps/beta': 'files/beta' },
+  };
+  source(from, manifest);
+  const files = join(from, 'plugins', 'beta', 'files', 'beta');
+  mkdirSync(files, { recursive: true });
+  const body = Array.from({ length: 12 }, (_, i) => `const v${i} = compute(${i});`).join('\n');
+  writeFileSync(join(files, 'a.ts'), `${body}\n`);
+  writeFileSync(join(files, 'b.ts'), `${body}\n`);
+
+  const script = join(project, 'scripts', 'plugins', 'plugin.mjs');
+  const options = { encoding: 'utf8', env: FIXTURE_ENV };
+  execFileSync('node', [script, 'add', '--no-install', 'beta', '--from', from], options);
+  const added = JSON.parse(readFileSync(budgetPath, 'utf8'));
+  assert.deepEqual(added.production, { maxPercent: 96 });
+
+  execFileSync('node', [script, 'remove', '--no-install', 'beta'], options);
+  assert.deepEqual(JSON.parse(readFileSync(budgetPath, 'utf8')), budget);
+});
+
 test('a plugin cannot declare the one JSON shape that has no inverse', () => {
   // `deleteKeys` names a key without its value, so a prune can drop it and no
   // install can put it back. That is right for a shipped feature, where the
