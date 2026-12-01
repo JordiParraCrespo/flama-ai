@@ -132,7 +132,9 @@
         {
           "file": "apps/api/module-graph.json",
           "path": ["modules"],
-          "set": { "organizations": ["roles", "users"] },
+          "set": {
+            "organizations": ["roles", "users"]
+          },
           "setAt": [3]
         },
         {
