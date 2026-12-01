@@ -11,6 +11,7 @@ import { admin, bearer, twoFactor } from 'better-auth/plugins';
 import { Pool } from 'pg';
 import { orUndefined } from '../../config/env';
 import { adminPluginRoles } from './admin-roles.util';
+import { authIpAddressOptions } from './auth-client-ip.util';
 import { emailQueue, enqueueEmailBestEffort } from './email-queue.util';
 import { accountLinking, socialProviders } from './oauth-providers.config';
 // flama:plugins auth-plugin-imports
@@ -109,6 +110,10 @@ export const auth = betterAuth({
     },
   },
   advanced: {
+    // The client address the rate limit and the session rows record: one
+    // header the API writes from `req.ip`, which honours `TRUST_PROXY`, and
+    // never `X-Forwarded-For` as the client sent it (`auth-client-ip.util.ts`).
+    ipAddress: authIpAddressOptions,
     // Generate UUIDs so the ids stay compatible with the existing
     // `ParseUUIDPipe` validation on the `/users/:id` routes.
     database: {
