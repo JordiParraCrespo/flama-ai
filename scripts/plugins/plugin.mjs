@@ -120,7 +120,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { regenerateSteps, runRegenerate } from '../starter/prune.mjs';
+import { rebaselineDuplication, regenerateSteps, runRegenerate } from '../starter/prune.mjs';
 import {
   applyJsonEdits,
   insertBlocks,
@@ -260,6 +260,7 @@ function add(manifest, options) {
     console.log('\nDry run: nothing was changed.');
     return;
   }
+  rebaselineDuplication();
   // The honesty check is the acceptance test: it re-reads the whole repo and
   // fails if the plugin left a mention of itself outside its own paths and
   // blocks. An install that passes it is indistinguishable from a feature

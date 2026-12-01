@@ -1,0 +1,9 @@
+{
+  "window": 10,
+  "production": {
+    "maxPercent": 2.9
+  },
+  "tests": {
+    "maxPercent": 1.25
+  }
+}
