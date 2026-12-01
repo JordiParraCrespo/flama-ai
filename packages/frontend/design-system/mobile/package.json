@@ -71,9 +71,9 @@
     "@flama/react-hooks": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "lucide-react-native": "^1.66.0",
+    "lucide-react-native": "^1.82.0",
     "react-native-nano-icons": "1.0.1",
-    "tailwind-merge": "^3.7.0"
+    "tailwind-merge": "^3.7.1"
   },
   "peerDependencies": {
     "@gorhom/bottom-sheet": "*",
@@ -143,11 +143,11 @@
     "@rn-primitives/toggle-group": "1.5.2",
     "@rn-primitives/tooltip": "1.5.2",
     "@rn-primitives/types": "1.5.2",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-native-safe-area-context": "5.11.0",
-    "react-native-svg": "15.16.0",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-svg": "15.16.1",
     "typescript": "^7.0.2"
   }
 }
