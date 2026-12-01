@@ -32,3 +32,5 @@ The dependency-cruiser factories in `depcruise/` are described in
 [`packages/frontend/ARCHITECTURE.md`](../frontend/ARCHITECTURE.md) and each
 consuming app's own `ARCHITECTURE.md`; the boundaries they enforce are
 [`.agents/rules/frontend-architecture.md`](../../.agents/rules/frontend-architecture.md).
+`backend-package.cjs` is the one for `packages/backend/*`, described in
+[`.agents/rules/backend-packages.md`](../../.agents/rules/backend-packages.md) ("Imports").
