@@ -13,6 +13,9 @@ import { orUndefined } from '../../config/env';
 import { adminPluginRoles } from './admin-roles.util';
 import { authIpAddressOptions } from './auth-client-ip.util';
 import { emailQueue, enqueueEmailBestEffort } from './email-queue.util';
+// flama:begin mobile
+import { appSchemeOrigins } from './mobile-app-auth.util';
+// flama:end mobile
 import { accountLinking, socialProviders } from './oauth-providers.config';
 // flama:plugins auth-plugin-imports
 
@@ -24,7 +27,9 @@ import { organizationPlugin, withActiveOrganization } from './organization-plugi
 
 const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:3000';
 // flama:begin mobile
-const mobileScheme = process.env.MOBILE_SCHEME ?? 'flama';
+// The phone app's deep-link scheme, trusted only when this deployment names it
+// (`appSchemeOrigins` says why there is no default).
+const mobileAppOrigins = appSchemeOrigins({ MOBILE_SCHEME: process.env.MOBILE_SCHEME });
 // flama:end mobile
 // flama:plugins auth-consts
 
@@ -75,7 +80,7 @@ export const auth = betterAuth({
   trustedOrigins: [
     frontendUrl,
     // flama:begin mobile
-    `${mobileScheme}://`,
+    ...mobileAppOrigins,
     // flama:end mobile
     // flama:plugins trusted-origins
   ],
@@ -142,7 +147,10 @@ export const auth = betterAuth({
         type: 'boolean',
         required: false,
         defaultValue: false,
-        input: true,
+        // Written by the server alone (`internalAdapter.createSession`): an
+        // `input` field is one `POST /update-session` can set, and a session
+        // that set it would hide from the list that exists to expose it.
+        input: false,
         // Nothing outside the API has any use for it, and a session payload is
         // something clients hold on to.
         returned: false,
@@ -150,7 +158,7 @@ export const auth = betterAuth({
       delegatedCredentialId: {
         type: 'string',
         required: false,
-        input: true,
+        input: false,
         returned: false,
       },
     },
