@@ -73,13 +73,33 @@ describe('AcceptInvitationCommandHandler', () => {
       email: 'Invitee@X.com',
       activeOrganizationId: null,
     });
-    members.findMembership.mockResolvedValue(Some({ id: 'm2' }));
+    members.findMembership.mockResolvedValue(Some({ id: 'm2', role: 'member' }));
 
     expect(await accept()).toBe('inv1');
 
     expect(invitationAuth.accept).not.toHaveBeenCalled();
     expect(members.findMembership).toHaveBeenCalledWith('org1', 'u2');
     expect(organizations.setActive).toHaveBeenCalledWith(headers, 'org1');
+    expect(userRoles.setRolesForUser).toHaveBeenCalledWith('u2', ['user-role'], 'org1');
+  });
+
+  // A demoted admin replaying the invitation that made them one: the replay
+  // grants what the roster says now, never what the invitation once said, or
+  // re-accepting would hand back the `owner` role the demotion took.
+  it('re-grants the member’s current organization role on a replay, not the invitation’s', async () => {
+    invitations.findOneById.mockResolvedValue(
+      Some({ ...invitation, role: 'admin', status: 'accepted' }),
+    );
+    organizations.session.mockResolvedValue({
+      userId: 'u2',
+      email: invitation.email,
+      activeOrganizationId: null,
+    });
+    members.findMembership.mockResolvedValue(Some({ id: 'm2', role: 'member' }));
+
+    await accept();
+
+    expect(userRoles.setRolesForUser).toHaveBeenCalledTimes(1);
     expect(userRoles.setRolesForUser).toHaveBeenCalledWith('u2', ['user-role'], 'org1');
   });
 

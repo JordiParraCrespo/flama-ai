@@ -17,6 +17,28 @@ describe('sanitizeRedirect', () => {
     expect(sanitizeRedirect('/\\evil.example')).toBeUndefined();
   });
 
+  // Regression: `/\t/evil.example` passed, and a browser strips the tab and
+  // reads `//evil.example`.
+  it('drops a path holding a control character or DEL, which a browser strips', () => {
+    for (const away of [
+      '/\t/evil.example',
+      '/\n/evil.example',
+      '/\r/evil.example',
+      '/\u0000x',
+      '/\u007fx',
+    ]) {
+      expect(sanitizeRedirect(away)).toBeUndefined();
+    }
+  });
+
+  it('drops a backslash anywhere in the path, which a browser reads as a slash', () => {
+    expect(sanitizeRedirect('/a\\b')).toBeUndefined();
+  });
+
+  it('keeps an encoded control character, which stays inside the path', () => {
+    expect(sanitizeRedirect('/docs/%09')).toBe('/docs/%09');
+  });
+
   it('drops anything that is not a string path', () => {
     expect(sanitizeRedirect(undefined)).toBeUndefined();
     expect(sanitizeRedirect(42)).toBeUndefined();

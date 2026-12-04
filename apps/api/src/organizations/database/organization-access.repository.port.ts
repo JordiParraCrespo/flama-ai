@@ -10,6 +10,9 @@ export interface OrganizationAccessRepositoryPort {
    * theirs with it selected — the selection, moved to the organization they
    * joined first among those they are still in (or to none), with the
    * selected workspace cleared.
+   *
+   * Raises `MembershipEndedDomainEvent` on the outbox in the same transaction,
+   * for what other modules owe the end of the membership.
    */
   revokeFor(userId: string, organizationId: string): Promise<void>;
 }

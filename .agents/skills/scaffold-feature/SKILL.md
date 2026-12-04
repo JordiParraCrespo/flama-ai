@@ -244,7 +244,8 @@ file. Then write the pieces from your plan, following `references/templates.md`:
 - **Data:**
   - Never ship a placeholder number or fake row. If the value isn't
     available, render nothing.
-  - A new third-party origin goes in `CSP_EXTRA_ORIGINS`.
+  - A new third-party origin goes in `CSP_CONNECT_ORIGINS`, and in
+    `CSP_SCRIPT_ORIGINS` only if it serves script the app runs.
   - An HTTP call goes through the product package, never a `fetch` in a
     screen. A raw `fetch` also ignores `VITE_API_URL`.
 

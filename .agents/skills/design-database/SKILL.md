@@ -109,7 +109,9 @@ Produce, following `references/templates.md`:
 2. **One ORM entity per table** `<module>/database/<table>.orm-entity.ts`,
    matching the SQL exactly (types, lengths, nullability, defaults,
    `@Index` names), with `timestamptz` on every date column.
-3. **Registration** of each entity in `apps/api/src/config/data-source.ts`.
+3. **Registration** of each entity in its module's `TypeOrmModule.forFeature`.
+   The TypeORM CLI and the seed find it by path
+   (`apps/api/src/config/entity-paths.ts`), so there is no central list.
 
 When the user asked for the whole module, hand the rest to `/scaffold-module`;
 this skill owns the `database/` persistence models and the migration.

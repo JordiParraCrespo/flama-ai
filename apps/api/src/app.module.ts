@@ -28,6 +28,7 @@ import { AuthModule as BetterAuthModule } from '@thallesp/nestjs-better-auth';
 // flama:end api-tokens
 import { AuthModule } from './auth/auth.module';
 import { ScopesGuard } from './auth/guards/scopes.guard';
+import { withAuthClientIp } from './auth/infrastructure/auth-client-ip.util';
 import { auth } from './auth/infrastructure/better-auth.config';
 import { AuthzModule } from './authz/authz.module';
 import { CacheMetricsModule } from './cache/cache.module';
@@ -164,10 +165,14 @@ const logFile = resolveLogFile(process.env.LOG_FILE);
       disableGlobalAuthGuard: true,
       bodyParser: { rawBody: true },
       // Its lines go to LOG_FILE too, so sign-ins reach Loki with the rest.
-      middleware: createAuthRouteLoggingMiddleware({
-        pretty: process.env.NODE_ENV !== 'production',
-        file: logFile,
-      }),
+      // Wrapped so Better Auth's rate limit keys on the address `TRUST_PROXY`
+      // trusts, never on a forwarded header as sent (`auth-client-ip.util.ts`).
+      middleware: withAuthClientIp(
+        createAuthRouteLoggingMiddleware({
+          pretty: process.env.NODE_ENV !== 'production',
+          file: logFile,
+        }),
+      ),
     }),
     OutboxModule,
     // Server-side translation. The bundles are the same JSON the web and

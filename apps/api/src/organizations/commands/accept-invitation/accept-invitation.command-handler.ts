@@ -29,7 +29,10 @@ import { AcceptInvitationCommand } from './accept-invitation.command';
  * Accepting twice is safe. A retry whose first attempt Better Auth committed
  * (the response was lost, or a later client request failed) finds the
  * invitation accepted and the caller a member, and finishes the job instead of
- * failing on an invitation that is no longer pending.
+ * failing on an invitation that is no longer pending. The replay grants the
+ * role the member holds on the roster now, never the one the invitation
+ * carried: an admin demoted since would otherwise get `owner` back by
+ * accepting their old invitation again.
  */
 @CommandHandler(AcceptInvitationCommand)
 export class AcceptInvitationCommandHandler
@@ -50,10 +53,10 @@ export class AcceptInvitationCommandHandler
   async execute({ headers, invitationId }: AcceptInvitationCommand): Promise<AggregateID> {
     const replayed = await this.acceptedByCaller(headers, invitationId);
     if (replayed) {
-      await this.organizations.setActive(headers, replayed.invitation.organizationId);
+      await this.organizations.setActive(headers, replayed.membership.organizationId);
       // The membership predates this request, so there is nothing to undo.
-      await this.membershipAccess.grant(rosterEntry(replayed.userId, replayed.invitation));
-      return replayed.invitation.id;
+      await this.membershipAccess.grant(replayed.membership);
+      return replayed.invitationId;
     }
 
     const { invitation } = await this.membershipAccess.admit(
@@ -83,14 +86,15 @@ export class AcceptInvitationCommandHandler
   }
 
   /**
-   * The invitation, when it is already accepted and the caller is who accepted
-   * it. Recipient email plus the created membership prove the caller is
-   * replaying their own acceptance, not claiming someone else's.
+   * The invitation's id and the caller's membership as the roster has it now,
+   * when the invitation is already accepted and the caller is who accepted it.
+   * Recipient email plus the created membership prove the caller is replaying
+   * their own acceptance, not claiming someone else's.
    */
   private async acceptedByCaller(
     headers: IncomingHttpHeaders,
     invitationId: string,
-  ): Promise<{ invitation: Invitation; userId: string } | null> {
+  ): Promise<{ invitationId: string; membership: RosterEntry } | null> {
     const found = await this.invitations.findOneById(invitationId);
     if (found.isNone()) return null;
     const invitation = found.unwrap();
@@ -102,7 +106,11 @@ export class AcceptInvitationCommandHandler
     const membership = await this.members.findMembership(invitation.organizationId, session.userId);
     if (membership.isNone()) return null;
 
-    return { invitation, userId: session.userId };
+    const { role } = membership.unwrap();
+    return {
+      invitationId: invitation.id,
+      membership: { userId: session.userId, organizationId: invitation.organizationId, role },
+    };
   }
 }
 

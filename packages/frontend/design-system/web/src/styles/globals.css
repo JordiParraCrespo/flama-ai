@@ -552,3 +552,29 @@
     height: 0;
   }
 }
+
+/* iOS zooms the page into any text field it focuses whose text is under 16px,
+   and stays zoomed after: Input, SearchInput, InputGroup, the Combobox and
+   AsyncMultiSelect searches, Textarea, Composer and ReplyBox are all 13-14px.
+   On iOS alone, a field's text is at least 16px; this sits outside every
+   layer, so it holds over a `text-sm` or `text-base` on the field. Other
+   browsers keep the sizes as drawn. A Select trigger is a button and takes no
+   typing, so it is left as drawn. */
+@supports (-webkit-touch-callout: none) {
+  input:not(
+      [type="button"],
+      [type="checkbox"],
+      [type="color"],
+      [type="file"],
+      [type="hidden"],
+      [type="image"],
+      [type="radio"],
+      [type="range"],
+      [type="reset"],
+      [type="submit"]
+    ),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}

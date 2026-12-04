@@ -74,8 +74,9 @@ jobs:
       - name: Agent git guard
         run: pnpm check:hooks
       # The API module contract: the closed set of layer directories, the file
-      # names each admits, use-case slice completeness and the line caps.
-      # Import rules are dependency-cruiser's, below.
+      # names each admits, use-case slice completeness and the line caps, and
+      # which module may import from which (apps/api/module-graph.json).
+      # Import rules inside a module are dependency-cruiser's, below.
       - name: API structure
         run: pnpm check:api-structure
       # flama:begin web|mobile
@@ -106,6 +107,11 @@ jobs:
       # The marker grammar in `scripts/lib/`, which outlives a prune.
       - name: Repo scripts
         run: pnpm test:scripts
+      # How much of apps/ and packages/ is a copy of other code, held under
+      # scripts/duplication-budget.json. Fold a copy into the code it repeats;
+      # raising a ceiling is deliberate, in its own diff, like a bundle budget.
+      - name: Duplication budget
+        run: pnpm check:duplication
       # flama:plugins ci-checks
       # The feature manifest must keep describing the repo: every optional app
       # referenced only inside its own paths or a marker block. It outlives

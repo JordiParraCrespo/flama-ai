@@ -203,7 +203,7 @@ The rest are backend (scoped to `apps/api`, `packages/backend`, and—for `rbac-
   `timestamptz`, foreign keys and their indexes, access-pattern indexes,
   tenancy, lifecycle, scale and lock-safe migrations. `/design-database`
   walks the process
-- `backend-packages.md` — CJS exports, package structure (pluggable vs library), email template setup
+- `backend-packages.md` — CJS exports, package structure (pluggable vs library), import rules (`arch`), email template setup
 - `api-config.md` — OAuth graceful handling, settings as an input to the domain, controllers, Swagger decorators, rate limiting, versioning
 
 Errors are **RFC 7807 problem documents** (`application/problem+json`) produced by
@@ -367,9 +367,10 @@ pnpm test               # Unit tests
 pnpm test:integration   # Integration tests (needs Docker)
 pnpm check              # Biome lint + format
 pnpm ci:local           # The CI suite, locally, over what this branch affects — run before pushing
-pnpm arch               # Architecture boundaries (dependency-cruiser), API and frontend
+pnpm arch               # Architecture boundaries (dependency-cruiser): API, backend packages and frontend
 pnpm check:structure    # Frontend layout contract: feature names, kinds, route cap, docs
 pnpm check:compiler     # React Compiler bailouts per app; fails on a file outside its baseline
+pnpm check:duplication  # Copied code under its budget (scripts/duplication-budget.json)
 # flama:begin web
 pnpm check:singletons   # One installed copy of each module-state library for apps/web (pnpm-lock.yaml)
 # flama:end web
@@ -459,5 +460,6 @@ can use `pnpm exec turbo run dev --filter=!@flama/mobile --concurrency=20`
 - Compression, cache headers and the Content-Security-Policy for the SPAs live
   in `apps/web/nginx.conf` (and `apps/admin-web/nginx.conf`, with that
   plugin). A new third-party
-  origin goes in `CSP_EXTRA_ORIGINS`; anything the browser must run before
+  origin goes in `CSP_CONNECT_ORIGINS`, and in `CSP_SCRIPT_ORIGINS` only if
+  it serves script the app runs; anything the browser must run before
   React is a file in `public/`, the policy admits no inline script

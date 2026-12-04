@@ -98,11 +98,14 @@ services:
       api:
         condition: service_healthy
     # The web image is a static Vite build served by nginx — VITE_* values are
-    # baked in at image build time. The one runtime knob is CSP_EXTRA_ORIGINS,
-    # the origins nginx's Content-Security-Policy admits beyond 'self' (see
-    # apps/web/nginx.conf), read from the root `.env` like the API's settings.
-    # Unset admits none.
+    # baked in at image build time. The runtime knobs are the origins nginx's
+    # Content-Security-Policy admits beyond 'self' (see apps/web/nginx.conf),
+    # read from the root `.env` like the API's settings: CSP_CONNECT_ORIGINS
+    # (`connect-src`), CSP_SCRIPT_ORIGINS (`script-src`), and the older
+    # CSP_EXTRA_ORIGINS, now read into `connect-src` only. Unset admits none.
     environment:
+      CSP_CONNECT_ORIGINS: ${CSP_CONNECT_ORIGINS:-}
+      CSP_SCRIPT_ORIGINS: ${CSP_SCRIPT_ORIGINS:-}
       CSP_EXTRA_ORIGINS: ${CSP_EXTRA_ORIGINS:-}
     ports:
       - "3000:3000"

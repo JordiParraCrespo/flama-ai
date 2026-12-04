@@ -16,7 +16,8 @@
     "dev": "tsc -p tsconfig.json --watch",
     "clean": "rm -rf dist",
     "test": "vitest run --passWithNoTests",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "arch": "depcruise src --config .dependency-cruiser.cjs"
   },
   "dependencies": {
     "oxide.ts": "^1.1.0",
@@ -25,6 +26,7 @@
   "devDependencies": {
     "@flama/tsconfig": "workspace:^",
     "@types/node": "^26.6.6",
+    "dependency-cruiser": "^18.7.0",
     "typescript": "^6.0.3",
     "vitest": "^5.0.5"
   }

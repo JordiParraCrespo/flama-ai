@@ -79,6 +79,8 @@
         "apps/api/src/auth/infrastructure/organization-plugin.config.ts",
         "apps/api/src/auth/infrastructure/invitation-url.util.ts",
         "apps/api/src/auth/__tests__/invitation-url.util.spec.ts",
+        "apps/api/src/auth/infrastructure/closed-auth-paths.util.ts",
+        "apps/api/src/auth/__tests__/closed-auth-paths.spec.ts",
         "apps/api/src/authz/application",
         "apps/api/src/authz/commands",
         "apps/api/src/authz/database",
@@ -93,6 +95,7 @@
         "apps/api/src/authz/access-grant.mapper.ts",
         "apps/api/src/database/seed-organization.ts",
         "apps/api/test/access-grants.integration.spec.ts",
+        "apps/api/test/closed-auth-paths.integration.spec.ts",
         "apps/api/test/organization-access.integration.spec.ts",
         "apps/mobile/app/onboarding.tsx",
         "apps/mobile/features/organizations",
@@ -132,6 +135,26 @@
             }
           },
           "needs": "packages/frontend/consumer"
+        },
+        {
+          "file": "apps/api/module-graph.json",
+          "path": ["modules"],
+          "set": {
+            "organizations": ["roles", "users"]
+          },
+          "setAt": [3]
+        },
+        {
+          "file": "apps/api/module-graph.json",
+          "path": ["modules", "auth"],
+          "remove": ["organizations"],
+          "at": [0]
+        },
+        {
+          "file": "apps/api/module-graph.json",
+          "path": ["modules", "authz"],
+          "remove": ["organizations"],
+          "at": [0]
         }
       ],
       "regenerate": ["generate:api-client", "generate:openapi"]
