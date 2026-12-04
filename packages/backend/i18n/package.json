@@ -28,7 +28,7 @@
     "@types/node": "^26.6.6",
     "dependency-cruiser": "^18.7.0",
     "reflect-metadata": "^0.2.2",
-    "typescript": "^7.0.2",
+    "typescript": "^6.0.3",
     "vitest": "^5.0.5"
   }
 }

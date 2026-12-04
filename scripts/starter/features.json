@@ -201,7 +201,7 @@
       "scripts": ["check:singletons"]
     },
     "packages/tsconfig/tsconfig.expo.json": {
-      "$comment": "Everything Expo leaves in the kept apps: the Better Auth expo plugin in apps/api, the EXPO_PUBLIC_* pass-through in turbo.json, the react-native override.",
+      "$comment": "Everything Expo leaves in the kept apps: the Better Auth expo plugin in apps/api, the EXPO_PUBLIC_* pass-through in turbo.json, the react-native override and the Tailwind 3 that NativeWind is extended with.",
       "identifiers": ["tsconfig.expo", "EXPO_PUBLIC_", "@better-auth/expo", "react-native"],
       "neededBy": ["mobile"],
       "json": [
@@ -218,10 +218,26 @@
           }
         },
         {
+          "file": "package.json",
+          "path": ["pnpm", "packageExtensions"],
+          "set": {
+            "react-native-css-interop": {
+              "dependencies": {
+                "tailwindcss": "^3.4.19"
+              }
+            },
+            "nativewind": {
+              "dependencies": {
+                "tailwindcss": "^3.4.19"
+              }
+            }
+          }
+        },
+        {
           "file": "apps/api/package.json",
           "path": ["dependencies"],
           "set": {
-            "@better-auth/expo": "^1.7.12"
+            "@better-auth/expo": "^1.7.14"
           }
         },
         {
