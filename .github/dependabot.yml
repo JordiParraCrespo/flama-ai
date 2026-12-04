@@ -31,6 +31,21 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    # One name can sit at two majors across the workspace, and the grouped
+    # bump moves every copy at once. apps/mobile holds these back: NativeWind
+    # 4 needs Tailwind 3 (v4 ships no CLI for the postinstall), Expo's Babel
+    # preset needs Babel 7, and the Expo apps stay on TypeScript 6. The
+    # changesets CLI moves with changesets/action, held above. A major of any
+    # of these is a deliberate pull request of its own.
+    ignore:
+      - dependency-name: tailwindcss
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@babel/core"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@changesets/cli"
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: monthly
     commit-message:
