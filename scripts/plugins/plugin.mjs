@@ -165,9 +165,7 @@ function runPrune(args) {
   }
 }
 
-// ---------------------------------------------------------------------------
 // add
-// ---------------------------------------------------------------------------
 
 function add(manifest, options) {
   const { dryRun, force, check } = options;
@@ -292,9 +290,7 @@ function finish(what, feature, { install }) {
   console.log(`\n${what}.`);
 }
 
-// ---------------------------------------------------------------------------
 // remove
-// ---------------------------------------------------------------------------
 
 /**
  * Removal is the pruner. The install left a feature entry and marker-fenced
@@ -341,9 +337,7 @@ function remove(id, options) {
   finish(`Removed ${id}`, features[id], options);
 }
 
-// ---------------------------------------------------------------------------
 // list
-// ---------------------------------------------------------------------------
 
 function list(source) {
   const features = projectFeatures();
@@ -361,9 +355,7 @@ function list(source) {
   }
 }
 
-// ---------------------------------------------------------------------------
 // CLI
-// ---------------------------------------------------------------------------
 
 const USAGE =
   'usage: plugin.mjs <add|remove|list> [<id>] [--from <path>] [--ref <git-ref>] [--repo <url>]';

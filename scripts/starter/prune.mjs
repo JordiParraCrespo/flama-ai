@@ -91,9 +91,7 @@ const SCAN_SKIP = [
 const CHECK_SKIP = [/\.md$/, /^\.changeset\//, /\.spec\.ts$/, /\.test\.ts$/];
 const COMMENT_LINE_RE = /^\s*(?:#|\/\/|\/\*|\*|<!--|--|;|\{\s*\/\*)/;
 
-// ---------------------------------------------------------------------------
 // Manifest
-// ---------------------------------------------------------------------------
 
 /**
  * The manifest: every optional feature this project has, whether it shipped
@@ -168,9 +166,7 @@ export function resolveRemoval(manifest, removed) {
   return { features: [...set], shared, notes };
 }
 
-// ---------------------------------------------------------------------------
 // Files and markers
-// ---------------------------------------------------------------------------
 
 function trackedFiles({ untracked = true } = {}) {
   const out = execFileSync(
@@ -243,9 +239,7 @@ function dropBlocksReported(file, content, removed, slots, whole) {
   }
 }
 
-// ---------------------------------------------------------------------------
 // --check
-// ---------------------------------------------------------------------------
 
 function check(manifest) {
   const problems = [];
@@ -441,9 +435,7 @@ function check(manifest) {
   return problems;
 }
 
-// ---------------------------------------------------------------------------
 // prune
-// ---------------------------------------------------------------------------
 
 /** Files rewritten by the current prune, formatted at the end. */
 const edited = [];
@@ -796,14 +788,6 @@ function prune(manifest, removedIds, options) {
 }
 
 /**
- * Every line that still names one of `identifiers` — the prose a prune leaves.
- *
- * Code cannot name a removed feature outside its markers; `--check` sees to
- * that. Prose can, and deliberately is not held to the same rule: fencing a
- * sentence mid-paragraph breaks it, and rewording one takes judgment. What a
- * script can do is find every such line, so none is missed.
- */
-/**
  * How to rebuild the generated files once `features` have come or gone.
  *
  * A feature's `regenerate` names root scripts, most complete first, and the
@@ -861,6 +845,14 @@ export function rebaselineDuplication() {
   }
 }
 
+/**
+ * Every line that still names one of `identifiers` — the prose a prune leaves.
+ *
+ * Code cannot name a removed feature outside its markers; `--check` sees to
+ * that. Prose can, and deliberately is not held to the same rule: fencing a
+ * sentence mid-paragraph breaks it, and rewording one takes judgment. What a
+ * script can do is find every such line, so none is missed.
+ */
 export function mentions(identifiers) {
   const regexes = identifiers.map(identifierRegex);
   const found = new Map();
@@ -896,9 +888,7 @@ export function printMentions(found) {
   }
 }
 
-// ---------------------------------------------------------------------------
 // CLI
-// ---------------------------------------------------------------------------
 
 function fail(message) {
   console.error(`error: ${message}`);

@@ -47,9 +47,7 @@ function indentOf(lines, match) {
   return line === undefined ? null : (/^\s*/.exec(line)?.[0] ?? '');
 }
 
-// ---------------------------------------------------------------------------
 // Values: a member of an array, or a whole `"key": value` line
-// ---------------------------------------------------------------------------
 
 /**
  * Delete a value from the array at `path`, and report where it was.
@@ -284,9 +282,7 @@ function closingOf(lines, index) {
   return -1;
 }
 
-// ---------------------------------------------------------------------------
 // Entries: a whole `"key": { … }` member of an object
-// ---------------------------------------------------------------------------
 
 /**
  * The lines of the entry `key` in the object at `path`, verbatim, without the
@@ -411,9 +407,7 @@ function findObject(lines, path) {
   return index !== null && lines[index].includes('{') ? index : null;
 }
 
-// ---------------------------------------------------------------------------
 // Rendering
-// ---------------------------------------------------------------------------
 
 /** Where an array stops fitting on one line and goes one member per line. */
 const WIDTH = 100;
