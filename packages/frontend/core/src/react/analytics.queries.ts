@@ -26,9 +26,7 @@ export function useAnalytics(): AnalyticsService {
   return useFlamaApp().analytics;
 }
 
-/* -------------------------------------------------------------------------- */
-/*                                 Mutations                                  */
-/* -------------------------------------------------------------------------- */
+// Mutations
 
 export interface CaptureEventVariables {
   event: AnalyticsEvent;

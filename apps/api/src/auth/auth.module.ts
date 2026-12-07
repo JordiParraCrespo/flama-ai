@@ -38,8 +38,7 @@ import { DelegatedSessionAdapter } from './infrastructure/delegated-session.adap
  * `AuthModule.forRoot({ auth })` from `@thallesp/nestjs-better-auth` in
  * the root `AppModule`. The organization/team tables are Better-Auth-owned too
  * (organization plugin), and are grouped here alongside session/account.
- */
-/**
+ *
  * Marked `@Global` for the same reason as `RolesModule`: the guards below are
  * applied by controllers in every feature module, and Nest instantiates a guard
  * in the injector of the module that uses it — so their dependencies have to be

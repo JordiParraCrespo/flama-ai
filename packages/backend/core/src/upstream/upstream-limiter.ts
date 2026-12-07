@@ -18,14 +18,14 @@ export interface ExchangedResponse extends RateLimitedResponse {
   text(): Promise<string>;
 }
 
+/** What a client is told to wait when our own queue, not the provider, is full. */
+const SATURATED_RETRY_MS = 1_000;
+
 /**
  * The adapter's reading of a refusal's body, for what no header says: whether
  * it was about rate, and which bucket it covers when that is not the first
  * (Google's project-wide quota against a person's own).
  */
-/** What a client is told to wait when our own queue, not the provider, is full. */
-const SATURATED_RETRY_MS = 1_000;
-
 export type RefusalReader = (errorBody: string) => { limited: boolean; bucket?: string };
 
 export interface UpstreamLimiterOptions extends UpstreamPauseOptions, ConcurrencyLimitOptions {

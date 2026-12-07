@@ -87,9 +87,7 @@ export function projectFeatures() {
   return JSON.parse(readFileSync(FEATURES_PATH, 'utf8')).features;
 }
 
-// ---------------------------------------------------------------------------
 // The entry
-// ---------------------------------------------------------------------------
 
 /**
  * The manifest's feature entry, in `features.json` key order so an install
@@ -218,9 +216,7 @@ export function placedSlots(manifest, before) {
   return placed;
 }
 
-// ---------------------------------------------------------------------------
 // Text: blocks at anchors
-// ---------------------------------------------------------------------------
 
 /**
  * A block is inserted verbatim, exactly as the plugin stores it, immediately
@@ -476,9 +472,7 @@ export function trimCopied(manifest, paths, known, dryRun) {
   }
 }
 
-// ---------------------------------------------------------------------------
 // JSON
-// ---------------------------------------------------------------------------
 
 /**
  * Op 3: the plugin's manifest-declared JSON edits, backwards.

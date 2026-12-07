@@ -176,8 +176,9 @@ function retryAfterOf(exception: unknown): number | null {
     : null;
 }
 
-/** Flattens Zod issues into RFC 7807's `invalid-params` shape. */
 /**
+ * Flattens Zod issues into RFC 7807's `invalid-params` shape.
+ *
  * nestjs-zod types the exception's payload `unknown`. Every pipe that throws it
  * hands over the parse's `ZodError`; anything else lists no fields rather than
  * failing inside the filter.

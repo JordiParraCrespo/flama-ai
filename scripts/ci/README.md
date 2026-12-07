@@ -9,7 +9,7 @@ before the push, and CI confirms it.
 
 | Job | Runs when |
 |---|---|
-| **Check**: Biome, the contracts, the duplication budget, build, arch, unit tests, bundle budgets | Every run, over the affected packages. A draft pull request skips CI until it is marked ready. |
+| **Check**: Biome, the contracts, the duplication budget, the comment standard, build, arch, unit tests, bundle budgets | Every run, over the affected packages. A draft pull request skips CI until it is marked ready. |
 | **Integration Tests** | `@flama/api` is affected. |
 | **End-to-End Tests (API)** | `@flama/api` or `@flama/e2e` is affected. |
 | **Build Docker Images** | On a push to `main`, in a merge queue, or with the `ci:full` label: every affected image. On any other pull request: only an image whose own `Dockerfile` changed, or all of them if `.dockerignore` changed. |

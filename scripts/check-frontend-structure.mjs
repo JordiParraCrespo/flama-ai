@@ -115,7 +115,7 @@ const kitBasenames = (kit) => {
   return names;
 };
 
-/**
+/*
  * One render-topology check: a query belongs where its result is drawn.
  *
  * Everything above this point is about where a file sits. This is about what a
