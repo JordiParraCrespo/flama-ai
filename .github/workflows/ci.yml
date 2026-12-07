@@ -112,6 +112,13 @@ jobs:
       # raising a ceiling is deliberate, in its own diff, like a bundle budget.
       - name: Duplication budget
         run: pnpm check:duplication
+      # Five comment shapes that never say what the code does or why (stacked
+      # docs, dividers, review-finding codes, sections of our notes, bare
+      # dates), in the production code of apps/, packages/ and scripts/. The
+      # standard is the header of scripts/check-comments.mjs; a hit is fixed,
+      # not excused.
+      - name: Comment standard
+        run: pnpm check:comments
       # flama:plugins ci-checks
       # The feature manifest must keep describing the repo: every optional app
       # referenced only inside its own paths or a marker block. It outlives

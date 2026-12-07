@@ -371,6 +371,7 @@ pnpm arch               # Architecture boundaries (dependency-cruiser): API, bac
 pnpm check:structure    # Frontend layout contract: feature names, kinds, route cap, docs
 pnpm check:compiler     # React Compiler bailouts per app; fails on a file outside its baseline
 pnpm check:duplication  # Copied code under its budget (scripts/duplication-budget.json)
+pnpm check:comments     # Comment shapes that say nothing: dividers, stacked docs, finding codes (scripts/check-comments.mjs)
 # flama:begin web
 pnpm check:singletons   # One installed copy of each module-state library for apps/web (pnpm-lock.yaml)
 # flama:end web

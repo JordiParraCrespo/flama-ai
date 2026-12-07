@@ -23,6 +23,7 @@
     "check:singletons": "node --test scripts/check-singletons.test.mjs && node scripts/check-singletons.mjs",
     "check:compiler": "node --test scripts/check-react-compiler.test.mjs && node scripts/check-react-compiler.mjs",
     "check:duplication": "node scripts/check-duplication.mjs",
+    "check:comments": "node scripts/check-comments.mjs && node --test scripts/check-comments.test.mjs",
     "ci:local": "node scripts/ci/local.mjs",
     "monitoring:up": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/monitoring/compose.mjs up -d",
     "monitoring:down": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/monitoring/compose.mjs down",
