@@ -271,7 +271,7 @@ test('the CLI prints file:line kind message and exits 1, or says how many files 
 test("a vendor's announced date is a fact about the world, not a decision date", () => {
   assert.deepEqual(
     hitsIn(
-      '/** Google retires it on 2026-12-15 and sends its requests to Carbon. */\nexport const a = 1;\n',
+      '/** Acme retires it on 2026-12-15 and sends its requests to Carbon. */\nexport const a = 1;\n',
       'packages/shared/src/x.ts',
     ).map((h) => h.kind),
     [],
