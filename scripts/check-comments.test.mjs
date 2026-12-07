@@ -314,3 +314,26 @@ test('files git does not track yet, but would, are read; ignored ones are not', 
     ['apps/api/src/new.ts:2 divider'],
   );
 });
+
+test('a comment alone in a body, class, object or array is read', () => {
+  assert.deepEqual(
+    hits(
+      [
+        'export function f() {',
+        '  // ====',
+        '}',
+        'export class K {',
+        '  // ----',
+        '}',
+        'export const o = {',
+        '  // ~~~~',
+        '};',
+        'export const a = [',
+        '  // ****',
+        '];',
+      ].join('\n'),
+      'apps/api/src/empty.ts',
+    ),
+    ['2 divider', '5 divider', '8 divider', '11 divider'],
+  );
+});
