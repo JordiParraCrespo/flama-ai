@@ -256,6 +256,18 @@
       "neededBy": ["web", "mobile"],
       "scripts": ["check:structure"]
     },
+    "scripts/list-reads.mjs": {
+      "identifiers": [],
+      "neededBy": ["web", "mobile"]
+    },
+    "scripts/list-reads.test.mjs": {
+      "identifiers": [],
+      "neededBy": ["web", "mobile"]
+    },
+    "scripts/list-read-debt.mjs": {
+      "identifiers": [],
+      "neededBy": ["web", "mobile"]
+    },
     "scripts/check-react-compiler.mjs": {
       "identifiers": ["check-react-compiler", "check:compiler"],
       "neededBy": ["web", "mobile"],

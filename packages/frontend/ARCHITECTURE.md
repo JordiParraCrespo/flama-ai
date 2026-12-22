@@ -280,6 +280,8 @@ in `packages/tsconfig/depcruise/`.
 
 `pnpm check:structure` (`scripts/check-frontend-structure.mjs`) checks the
 shapes the cruiser cannot: feature names against the module lists, kind
-directories, the route line cap, app files the kit already ships, and that
-every package here carries a `README.md`, an `AGENTS.md` linking a rule file,
-and — for the tier and the kits — an `ARCHITECTURE.md`.
+directories, the route line cap, app files the kit already ships, a fixed
+`limit` or a pager drawn in the browser over an API list (`list-reads.mjs`;
+known ones are in `list-read-debt.mjs`), and that every package here carries a
+`README.md`, an `AGENTS.md` linking a rule file, and — for the tier and the
+kits — an `ARCHITECTURE.md`.

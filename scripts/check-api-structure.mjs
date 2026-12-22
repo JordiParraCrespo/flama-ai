@@ -18,6 +18,8 @@
  *    adapter, or a use case
  *  - an HTTP route is declared in a use-case controller, never anywhere else
  *  - a controller dispatches and maps; a handler orchestrates. Both have caps
+ *  - a GET that answers a bare array names what keeps it small; a list people
+ *    keep adding to is paged
  *
  * See apps/api/ARCHITECTURE.md. Run: pnpm check:api-structure
  */
@@ -170,16 +172,126 @@ const DISSOLVED_DIRS = {
 
 const HTTP_METHOD = /^\s*@(Get|Post|Put|Patch|Delete|All|Head|Options)\s*\(/m;
 
+/** A response decorator, and the ways one declares its body an array. */
+const RESPONSE_DECORATOR = /@Api(?:Ok)?Response\s*\(/g;
+const DECLARES_ARRAY = /\btype:\s*(?:\(\)\s*=>\s*)?\[|\bisArray:\s*true\b|\btype:\s*['"]array['"]/;
+/** What a list route says when it answers a bare array: what keeps the array small. */
+const BOUNDED_NOTE = /^\s*\/\/\s*Bounded:\s*(.*)$/;
+
 /**
- * Known violations, waiting on a refactor. Each entry names one file and one
+ * The `@Get` routes that answer a bare array and do not say why it cannot grow.
+ *
+ * A list people keep adding to is paged by the API: a limit and a page or
+ * cursor in, one page and the total out. A bare array is right only when
+ * something keeps it small, and the route names it on a `// Bounded: <why>`
+ * line among its decorators: a cap enforced on write, a catalog in code, a
+ * vendor's own page. An array nothing bounds looks right with ten rows, and
+ * then answers all of them, or stops at a cap further down without saying so.
+ *
+ * Returns one problem per route, as `{ line, reason }`; a note with no reason
+ * is a problem too.
+ */
+export function unboundedListRoutes(source) {
+  const lines = source.split('\n');
+  const found = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*@Get\s*\(/.test(lines[i])) continue;
+    // The route's decorators: up to the member above (its closing brace) or the
+    // class line, and down to the method they decorate.
+    let start = i;
+    while (start > 0 && !/^\s{0,2}\}\s*$|^\s*(export\s+)?class\s/.test(lines[start - 1])) start--;
+    let end = i;
+    while (
+      end < lines.length - 1 &&
+      !/^\s{0,2}(?:(?:public|async)\s+)*[A-Za-z_]\w*\s*\(/.test(lines[end + 1])
+    )
+      end++;
+    const block = lines.slice(start, end + 1).join('\n');
+    const array = arrayResponseAt(block);
+    if (array === -1) continue;
+    const line = start + 1 + block.slice(0, array).split('\n').length - 1;
+    const note = lines
+      .slice(start, end + 1)
+      .map((text) => BOUNDED_NOTE.exec(text))
+      .find(Boolean);
+    if (!note) found.push({ line, reason: null });
+    else if (note[1].trim().length < 12) found.push({ line, reason: note[1].trim() });
+  }
+  return found;
+}
+
+/** Where in `block` a response decorator declares an array (`type: [X]`, `isArray: true`), or -1. */
+function arrayResponseAt(block) {
+  for (const match of block.matchAll(RESPONSE_DECORATOR)) {
+    let depth = 1;
+    let j = match.index + match[0].length;
+    while (j < block.length && depth > 0) {
+      if (block[j] === '(') depth++;
+      else if (block[j] === ')') depth--;
+      j++;
+    }
+    if (DECLARES_ARRAY.test(block.slice(match.index, j))) return match.index;
+  }
+  return -1;
+}
+
+/**
+ * Known violations, waiting on a refactor. Each entry names one file, one
  * *kind* of breach — never the sentence, so rewording a message cannot silence
- * a violation or invent a stale one.
+ * a violation or invent a stale one — and the reason it is still owed. An
+ * entry without a reason is itself an error.
  *
  * An entry excuses exactly its own (path, kind) and nothing else, and an entry
  * that stops matching is itself an error: the list cannot outlive the debt it
- * describes. Every module conforms today, so it is empty.
+ * describes. What it holds today are list routes waiting to be paged. "A
+ * hundred" in their reasons is Better Auth's database adapter, which stops a
+ * read that names no limit at 100 rows (`defaultFindManyLimit`), in no order.
  */
-const LEDGER = [];
+const LEDGER = [
+  // flama:begin organizations
+  {
+    path: 'apps/api/src/organizations/queries/list-my-invitations/list-my-invitations.http.controller.ts',
+    kind: 'list-route-unbounded',
+    reason:
+      'any organization can invite an address, and only a hundred of the invitations to it, of any status, are read before the pending ones are picked',
+  },
+  {
+    path: 'apps/api/src/organizations/queries/list-my-workspaces/list-my-workspaces.http.controller.ts',
+    kind: 'list-route-unbounded',
+    reason:
+      "the caller's workspaces across every organization they belong to, with no cap on either; only a hundred are read",
+  },
+  {
+    path: 'apps/api/src/organizations/queries/list-organization-invitations/list-organization-invitations.http.controller.ts',
+    kind: 'list-route-unbounded',
+    reason:
+      'pending invitations stop at a hundred on write, but answered and expired ones stay in the table and only a hundred of any status are read, so a pending one can be missing',
+  },
+  {
+    path: 'apps/api/src/organizations/queries/list-organizations/list-organizations.http.controller.ts',
+    kind: 'list-route-unbounded',
+    reason:
+      'a person can create and join organizations with no cap (organizationLimit is not set); only a hundred are read',
+  },
+  {
+    path: 'apps/api/src/organizations/queries/list-workspaces/list-workspaces.http.controller.ts',
+    kind: 'list-route-unbounded',
+    reason:
+      "an organization's workspaces have no cap (maximumTeams is not set); only a hundred are read",
+  },
+  // flama:end organizations
+  {
+    path: 'apps/api/src/profile/queries/find-sessions/find-sessions.http.controller.ts',
+    kind: 'list-route-unbounded',
+    reason: 'every unexpired sign-in of the person, and nothing caps how many there are',
+  },
+  {
+    path: 'apps/api/src/roles/queries/find-user-roles/find-user-roles.http.controller.ts',
+    kind: 'list-route-unbounded',
+    reason: 'custom roles have no cap, and neither has the number assigned to one person',
+  },
+  // flama:plugins list-route-debt
+];
 const tsFiles = (dir) => readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile());
 const subDirs = (dir) => readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory());
 const lineCount = (path) => readFileSync(path, 'utf8').split('\n').length;
@@ -437,6 +549,17 @@ function checkModule(name) {
         `${rel(file)}: ${lineCount(file)} lines; a controller dispatches and maps (cap ${CONTROLLER_LINE_CAP}). The work belongs in the handler`,
       );
     }
+    if (inSlice) {
+      for (const route of unboundedListRoutes(source)) {
+        fail(
+          rel(file),
+          'list-route-unbounded',
+          route.reason === null
+            ? `${rel(file)}:${route.line}: a GET answers a bare array. Page it (a limit and a page or cursor in, one page and the total out), or name what keeps it small on a \`// Bounded: <why>\` line among its decorators (a cap enforced on write, a catalog in code, a vendor's page)`
+            : `${rel(file)}:${route.line}: \`// Bounded: ${route.reason}\` names no reason; say what keeps the array small`,
+        );
+      }
+    }
     if (
       /\/(commands|queries)\/[^/]+\/[^/]+\.(command-handler|query-handler)\.ts$/.test(file) &&
       lineCount(file) > HANDLER_LINE_CAP
@@ -458,7 +581,7 @@ function checkModule(name) {
  * and the only way a wording change can be told apart from a paid-off one.
  *
  * @param {string} dir the `src` directory to check
- * @param {{ root?: string, ledger?: Array<{path: string, kind: string}> }} [options]
+ * @param {{ root?: string, ledger?: Array<{path: string, kind: string, reason: string}> }} [options]
  */
 export function checkApiStructure(dir, options = {}) {
   const previous = [srcDir, reportRoot];
@@ -486,6 +609,15 @@ export function checkApiStructure(dir, options = {}) {
       kind: 'stale-ledger-entry',
       message: `LEDGER: ${path} no longer reports "${kind}" — delete that entry from LEDGER in scripts/check-api-structure.mjs`,
     });
+  }
+  for (const entry of entries) {
+    if (typeof entry.reason !== 'string' || entry.reason.trim() === '') {
+      outstanding.push({
+        path: entry.path,
+        kind: 'ledger-entry-without-reason',
+        message: `LEDGER: ${entry.path} ("${entry.kind}") carries no reason — say what it is waiting for, or fix the file`,
+      });
+    }
   }
 
   [srcDir, reportRoot] = previous;
@@ -516,7 +648,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       (ledgered
         ? `, with ${ledgered} ledgered violations in ${[
             ...new Set(LEDGER.map(({ path }) => `${path.split('/')[3]}/`)),
-          ].join(' and ')}.`
+          ].join(', ')}.`
         : '.'),
   );
 }
