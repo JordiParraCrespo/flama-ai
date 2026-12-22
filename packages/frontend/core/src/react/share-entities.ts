@@ -12,11 +12,12 @@
  *
  * This is the same walk, extended to what the entities are made of: a class
  * instance is compared field by field when both sides share a prototype, and a
- * `Date` by its time. What is equal keeps the previous reference. What changed
- * is taken whole: an entity that differs in one field is the new instance,
- * none of its fields shared with the old one. Only an array is rebuilt around
- * it — so a list where one session moved on hands back a new array holding
- * that session's new object and the same objects for every other row.
+ * `Date` by its time. What is equal keeps the previous reference. An entity
+ * that changed is taken whole: one that differs in one field is the new
+ * instance, none of its fields shared with the old one. The arrays and plain
+ * objects around it are rebuilt — so a list, or a page (`{ data, meta }`),
+ * where one session moved on hands back a new container holding that session's
+ * new object and the same objects for every other row.
  *
  * It only walks records. A `Map`, a `Set`, a typed array or a `Blob` holds its
  * contents where an own-key walk cannot see them, so two different ones would
@@ -52,14 +53,23 @@ function share(previous: unknown, next: unknown): unknown {
   if (keys.length !== Object.keys(previous).length) return next;
 
   let same = true;
+  const shared: Record<string, unknown> = {};
   for (const key of keys) {
     if (!Object.hasOwn(previous, key)) return next;
-    if (share(previous[key], next[key]) !== previous[key]) same = false;
+    shared[key] = share(previous[key], next[key]);
+    if (shared[key] !== previous[key]) same = false;
   }
-  // A record (a class instance, or a plain object) is not rebuilt from shared
-  // parts: it is either the old one or the new one. Only an array is, one level
-  // up, which is what keeps the unchanged rows around a changed one.
-  return same ? previous : next;
+  if (same) return previous;
+  // A class instance is not rebuilt from shared parts: it is either the old one
+  // or the new one. A plain object (a page's `{ data, meta }`) is, as an array
+  // is, which is what keeps the unchanged rows around a changed one.
+  return isPlain(next) ? Object.assign(Object.create(Object.getPrototypeOf(next)), shared) : next;
+}
+
+/** An object literal: no class of its own whose constructor a rebuilt copy would skip. */
+function isPlain(value: object): boolean {
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
 }
 
 /** An object whose own enumerable fields are its whole state. */
