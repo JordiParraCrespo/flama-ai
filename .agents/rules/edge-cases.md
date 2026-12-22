@@ -71,6 +71,31 @@ A size cap on a stream (an upload, an upstream response) is enforced while
 reading it, not after buffering it all. A walk over pages keeps what it has
 read when a later page fails, and says it stopped short.
 
+## A list is read past its cap
+
+Every list people keep adding to grows past any number a local database
+holds. A list that worked with ten rows is tested with one more than its page
+and one more than its cap.
+
+- **The API pages it.** A limit and a page or cursor in, one page and the
+  total out (`api-config.md`). A bare array answers only a list something
+  keeps small, and says what (`pnpm check:api-structure`).
+- **A library's read may stop at a cap nobody here wrote.** Better Auth's
+  database adapter answers 100 rows when a read names no limit, so its lists
+  of organizations, workspaces and invitations end there and say nothing. Look
+  the default up, then page past it, as `OrganizationAuthGateway.listMembers`
+  does.
+- **A client asks for a page, never a fixed slice.** No `limit: 100` standing
+  in for the whole list, no pager drawn over a list the API cut
+  (`pnpm check:structure`, `scripts/list-reads.mjs`).
+- **An id or a name is resolved by the API, never looked up in a list that
+  stops.** One page of a hundred answers "not found" for the row past it, and
+  a name counted in it misses the namesake past it. Read by id
+  (`GET /things/:id`), or count the exact name on the server and let its total
+  decide.
+- **The screen over a walk that stopped short says the list is partial**,
+  never that it is all there is.
+
 ## Identity is an id
 
 - **Match on an id, never on a name, a slug, an email, a label or the

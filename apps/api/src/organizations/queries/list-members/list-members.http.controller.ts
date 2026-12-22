@@ -52,6 +52,7 @@ export class ListMembersHttpController {
     description:
       'Role facet: keep members holding any of these assigned roles; repeat the parameter to select several',
   })
+  // Bounded: at most 100 per organization (membershipLimit), checked on add and on accept
   @ApiResponse({ status: 200, type: [MemberResponseDto] })
   list(
     @Req() req: Request,

@@ -89,7 +89,12 @@ list narrows and debounces the URL write.
 - Two tables on one route each take a `prefix`, or they fight over `?q=`.
 - A route with `validateSearch` must carry unknown keys through, or it deletes
   what the table wrote on the next navigation. `/settings` is the example.
-- A list the server hands over whole is sliced with the kit's `paginateRows`.
+- **The page is the server's too.** The request sends `page` and `limit` and
+  the API answers that page and the total; never a fixed `limit` that hides
+  the rest (`pnpm check:structure`).
+- Only a list the API bounds and answers whole (its route carries a
+  `// Bounded: <why>` note) is paged in the browser, with the kit's
+  `paginateRows`.
 
 ## A gated nav row's permissions are the endpoint's own
 

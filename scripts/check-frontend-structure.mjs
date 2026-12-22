@@ -9,6 +9,7 @@
  *    files, never a sub-directory
  *  - a route file composes; past 120 lines it contains
  *  - an app never re-creates a file the platform kit already ships
+ *  - a client asks the API for a page of a list, never a fixed slice of it
  *  - every workspace package carries a README.md and an AGENTS.md, every
  *    frontend app and package an ARCHITECTURE.md, and every AGENTS.md points
  *    at a rule file
@@ -18,6 +19,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LIST_READ_DEBT } from './list-read-debt.mjs';
+import { listReadProblems } from './list-reads.mjs';
 
 // `fileURLToPath`, not `new URL(...).pathname`: a pathname is URL-encoded, so a
 // checkout under a directory with a space in it resolves to `/Macintosh%20SSD/...`
@@ -466,6 +469,53 @@ for (const { app, routes, features, product, allow, kit } of APPS) {
         `${app}/${legacy}: components live in ${features}/<module>/<kind>/ or in the platform kit, not at the app root`,
       );
   }
+}
+
+// A list that grows is paged by the API: `list-reads.mjs` fails a fixed `limit`
+// and a pager drawn in the browser, in every client of the API. A client is a
+// frontend package, or an app other than the API itself that depends on
+// `@flama/shared`, the wire contract; read off the tree, so an app a plugin
+// brings is covered as it lands. A gallery of a design system calls no API.
+const NOT_SOURCE = /^(node_modules|dist|build|coverage|ios|android|generated|__tests__|\..*)$/;
+function* walkSource(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (NOT_SOURCE.test(entry.name)) continue;
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) yield* walkSource(path);
+    else if (/\.tsx?$/.test(entry.name) && !/\.(spec|test|gen)\.tsx?$/.test(entry.name)) yield path;
+  }
+}
+const isApiClient = (app) => {
+  const manifest = join(root, 'apps', app, 'package.json');
+  if (app === 'api' || !existsSync(manifest)) return false;
+  return '@flama/shared' in (JSON.parse(readFileSync(manifest, 'utf8')).dependencies ?? {});
+};
+const childrenOf = (base) => (existsSync(join(root, base)) ? readdirSync(join(root, base)) : []);
+const listReaders = [
+  ...childrenOf('packages/frontend').map((pkg) => `packages/frontend/${pkg}/src`),
+  // An Expo app keeps its code at its root, not under src/.
+  ...childrenOf('apps')
+    .filter(isApiClient)
+    .map((app) => (existsSync(join(root, 'apps', app, 'src')) ? `apps/${app}/src` : `apps/${app}`)),
+].filter((base) => existsSync(join(root, base)));
+
+const owedReads = [...LIST_READ_DEBT];
+for (const base of listReaders) {
+  for (const file of walkSource(join(root, base))) {
+    const name = relative(root, file);
+    for (const { line, kind, message } of listReadProblems(readFileSync(file, 'utf8'))) {
+      const owed = owedReads.findIndex((entry) => entry.path === name && entry.kind === kind);
+      if (owed === -1) fail(`${name}:${line}: ${message}`);
+      else owedReads.splice(owed, 1);
+    }
+  }
+}
+for (const { path, kind } of owedReads) {
+  fail(`${path}: no longer reports "${kind}"; delete that entry from scripts/list-read-debt.mjs`);
+}
+for (const { path, kind, reason } of LIST_READ_DEBT) {
+  if (!reason?.trim())
+    fail(`${path}: its "${kind}" entry in scripts/list-read-debt.mjs gives no reason`);
 }
 
 // docs: every workspace package documented, frontend surfaces with an ARCHITECTURE.md

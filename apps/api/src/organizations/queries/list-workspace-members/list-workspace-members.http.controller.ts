@@ -25,6 +25,7 @@ export class ListWorkspaceMembersHttpController {
   @RequireScopes('workspaces:read')
   @CheckPolicies({ action: 'read', subject: 'Workspace' })
   @ApiOperation({ summary: 'List members of a workspace' })
+  // Bounded: only members of its organization can be added, at most 100 (membershipLimit)
   @ApiResponse({ status: 200, type: [WorkspaceMemberResponseDto] })
   listMembers(
     @Req() req: Request,

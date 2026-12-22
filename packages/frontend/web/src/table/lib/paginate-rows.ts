@@ -29,6 +29,7 @@ export function paginateRows<TRow>(
   const current = Math.min(Math.max(1, query.page), totalPages);
 
   return {
+    // Bounded: only for a list the API bounds and answers whole, so every row is already here
     rows: rows.slice((current - 1) * pageSize, current * pageSize),
     pagination: {
       page: current,

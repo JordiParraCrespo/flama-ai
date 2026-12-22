@@ -171,6 +171,15 @@ All API endpoints need `@ApiOperation`, `@ApiResponse`, and `@ApiTags` decorator
 - Request DTOs use Zod schemas from `packages/shared`
 - All user input is sanitized via `SanitizePipe` (strips HTML) and validated via `ZodValidationPipe`
 
+## Lists
+
+- A list people keep adding to is paged: its request extends
+  `paginationSchema`, and the response carries the total. A `GET` that answers
+  a bare array (`type: [FooResponseDto]`) names what keeps it small on a
+  `// Bounded: <why>` line among its decorators (a cap enforced on write, a
+  catalog in code, a vendor's own page). `pnpm check:api-structure` fails one
+  that does not; its `LEDGER` holds the routes still owed a page
+
 ## Rate limiting
 
 Apply `@Throttle()` on public-facing endpoints:

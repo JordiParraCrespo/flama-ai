@@ -94,6 +94,19 @@ describe('shareEntities', () => {
     expect(shareEntities(previous, next)).toBe(previous);
   });
 
+  /** `useUsers` answers a page, so its rows sit one plain object down. */
+  it('keeps the unchanged rows and the meta of a page whose one row changed', () => {
+    const previous = { data: [row('a'), row('b')], meta: { total: 2, page: 1 } };
+    const next = { data: [row('a'), row('b', 'renamed')], meta: { total: 2, page: 1 } };
+    const shared = shareEntities(previous, next);
+
+    expect(shared).toEqual(next);
+    expect(shared).not.toBe(previous);
+    expect(shared.data[0]).toBe(previous.data[0]);
+    expect(shared.data[1]).toBe(next.data[1]);
+    expect(shared.meta).toBe(previous.meta);
+  });
+
   it('takes a first read as it is', () => {
     const next = [row('a')];
     expect(shareEntities(undefined, next)).toBe(next);

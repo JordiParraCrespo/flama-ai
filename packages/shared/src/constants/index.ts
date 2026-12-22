@@ -1,5 +1,11 @@
 export const PAGINATION = {
   DEFAULT_PAGE: 1,
+  /**
+   * The last page an offset list takes; past it a `page` is a 400. A million
+   * pages of the largest limit is 100 million rows, past any list paged by
+   * offset.
+   */
+  MAX_PAGE: 1_000_000,
   DEFAULT_LIMIT: 20,
   MAX_LIMIT: 100,
 } as const;
