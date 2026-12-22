@@ -376,8 +376,9 @@ graph can still be unnavigable.
 
 - **`scripts/check-api-structure.mjs`** is the module contract above, executable
   — the closed directory set, the file names each admits, use-case slice
-  completeness, the dissolved buckets, the route rule and the line caps. Beside
-  it, **`scripts/check-api-module-graph.mjs`** holds the module graph on
+  completeness, the dissolved buckets, the route rule, the line caps, and that a
+  `GET` answering a bare array names what keeps it small. Beside it,
+  **`scripts/check-api-module-graph.mjs`** holds the module graph on
   dependency-cruiser's own edges: `apps/api/module-graph.json` lists which
   module may import from which (`auth` and `authz` are the kernel and need no
   entry as a target). A module that starts importing from one it is not listed
