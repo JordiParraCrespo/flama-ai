@@ -29,7 +29,9 @@ a review that says "covers X" points at that test.
 - **Text bound for Postgres has NUL (`\u0000`) stripped before it is
   written**, on every path that writes it: request bodies, webhook payloads,
   file names from an upload, an upstream API's response. Postgres refuses the
-  row otherwise. One normaliser per module, called by every writer.
+  row otherwise. `SanitizePipe` does it for every request body, query and route
+  parameter; the other paths need one normaliser per module, called by every
+  writer.
 - **Offsets survive case folding only when the folding keeps the length.**
   `'İ'.toLowerCase()` is two code units, so a range built on the folded
   string (a search highlight) lands past the end of the original. Fold one

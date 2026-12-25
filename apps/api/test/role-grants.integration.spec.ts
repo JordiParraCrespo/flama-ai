@@ -32,6 +32,13 @@ describe('granting permissions through a role (integration)', () => {
     orgId?: string;
   }
 
+  /** What these cases read of an answer, whichever route gave it. */
+  interface Answer {
+    id: string;
+    code: string;
+    grantable: PermissionDefinition[];
+  }
+
   async function call(caller: Caller, method: string, path: string, body?: unknown) {
     const response = await fetch(`${baseUrl}/api/v1${path}`, {
       method,
@@ -42,7 +49,7 @@ describe('granting permissions through a role (integration)', () => {
       },
       body: JSON.stringify(body),
     });
-    return { status: response.status, body: await response.json() };
+    return { status: response.status, body: (await response.json()) as Answer };
   }
 
   /** A new account owning an organization it created, with the roles that gives it. */
