@@ -98,7 +98,9 @@ export class UserRepository implements UserRepositoryPort {
       where,
       skip,
       take: limit,
-      order: { createdAt: 'DESC' },
+      // The id breaks ties on createdAt: without it, users created in the same
+      // instant can repeat on one page and be missing from another.
+      order: { createdAt: 'DESC', id: 'DESC' },
     });
 
     return new Paginated({

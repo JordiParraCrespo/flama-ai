@@ -25,7 +25,7 @@ function searchedColumns(findAndCount: ReturnType<typeof vi.fn>) {
   );
 }
 
-describe('UserRepository.findUsers search', () => {
+describe('UserRepository.findUsers', () => {
   it('matches the term literally in each column: `_` and `%` are not wildcards', async () => {
     const { repository, findAndCount } = repositoryWith();
 
@@ -56,5 +56,16 @@ describe('UserRepository.findUsers search', () => {
     expect(findAndCount).toHaveBeenCalledWith(
       expect.objectContaining({ where: {}, skip: 10, take: 10 }),
     );
+  });
+
+  it('pages a total order, so users created in the same instant neither repeat nor vanish', async () => {
+    const { repository, findAndCount } = repositoryWith();
+
+    await repository.findUsers({ page: 1, limit: 20 });
+
+    expect(Object.entries(findAndCount.mock.calls[0][0].order)).toEqual([
+      ['createdAt', 'DESC'],
+      ['id', 'DESC'],
+    ]);
   });
 });
