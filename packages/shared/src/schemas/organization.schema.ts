@@ -16,7 +16,7 @@ const organizationRole = z.enum([
 ]);
 
 export const createOrganizationSchema = z.object({
-  name: z.string().min(1).max(100),
+  name: z.string().trim().min(1).max(100),
   slug: z
     .string()
     .min(2)
@@ -27,7 +27,7 @@ export const createOrganizationSchema = z.object({
 });
 
 export const updateOrganizationSchema = z.object({
-  name: z.string().min(1).max(100).optional(),
+  name: z.string().trim().min(1).max(100).optional(),
   slug: z
     .string()
     .min(2)
@@ -109,12 +109,12 @@ export const updateMemberRoleSchema = z.object({
 
 /** Create a workspace (Better Auth team) inside an organization. */
 export const createWorkspaceSchema = z.object({
-  name: z.string().min(1).max(100),
+  name: z.string().trim().min(1).max(100),
   organizationId: z.string().uuid().optional(),
 });
 
 export const updateWorkspaceSchema = z.object({
-  name: z.string().min(1).max(100),
+  name: z.string().trim().min(1).max(100),
 });
 
 /** Add a user to a workspace (user id in the body, team id in the path). */

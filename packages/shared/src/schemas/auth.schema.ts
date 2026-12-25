@@ -15,8 +15,8 @@ export const loginSchema = z.object({
 export const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
-  firstName: z.string().min(1),
-  lastName: z.string().min(1),
+  firstName: z.string().trim().min(1),
+  lastName: z.string().trim().min(1),
 });
 
 export const forgotPasswordSchema = z.object({
@@ -42,7 +42,7 @@ export const newPasswordSchema = resetPasswordSchema
  * itself, so the form only collects a display name and a password.
  */
 export const acceptInvitationSchema = z.object({
-  fullName: z.string().min(1),
+  fullName: z.string().trim().min(1),
   password: z.string().min(8),
 });
 
