@@ -168,6 +168,34 @@ describe('OutboxRelay', () => {
     expect(outbox.registerDrainer).toHaveBeenLastCalledWith(undefined);
   });
 
+  // Regression: a stop drained the whole backlog first, however long that took.
+  it('stop() ends the drain after the batch being delivered, whatever is still due', async () => {
+    const batch = (name: string) => [message({ id: `${name}-1` }), message({ id: `${name}-2` })];
+    outbox.claim.mockResolvedValueOnce(batch('first')).mockResolvedValueOnce(batch('next'));
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const relay = new OutboxRelay(outbox as unknown as OutboxService, () => gate, {
+      owner: 'test:1',
+      batchSize: 2,
+    });
+    void relay.drainOnce();
+    await vi.waitFor(() => expect(outbox.claim).toHaveBeenCalled());
+    // A wake that landed meanwhile queued one more pass; it is not owed one.
+    void relay.drainOnce();
+
+    const stopping = relay.stop();
+    release();
+    await stopping;
+
+    expect(outbox.markProcessed.mock.calls).toEqual([
+      [['first-1'], 'test:1'],
+      [['first-2'], 'test:1'],
+    ]);
+    expect(outbox.claim).toHaveBeenCalledTimes(1);
+  });
+
   describe('the lease renewal', () => {
     it('renews the rows still waiting before each row, under this owner', async () => {
       outbox.claim
