@@ -73,6 +73,10 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnModuleDestroy 
       // here lands in the catch below, which fails open — see `increment`.
       maxRetriesPerRequest: 1,
       enableOfflineQueue: false,
+      // A Redis that is connected and stopped answering fails nothing above:
+      // without this every request would wait on it for ever.
+      connectTimeout: 2_000,
+      commandTimeout: 1_000,
       lazyConnect: false,
     });
 
