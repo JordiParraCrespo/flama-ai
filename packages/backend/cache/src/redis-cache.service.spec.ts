@@ -12,6 +12,7 @@ vi.mock('ioredis', () => ({
       RedisCtor(options);
     }
     get = get;
+    on = vi.fn();
     quit = quit;
     disconnect = disconnect;
   },

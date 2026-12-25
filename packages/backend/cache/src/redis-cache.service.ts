@@ -1,4 +1,4 @@
-import { Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { CacheService } from './cache.service';
@@ -31,6 +31,7 @@ export interface RedisCacheOptions {
 
 @Injectable()
 export class RedisCacheService extends CacheService implements OnModuleDestroy {
+  private readonly logger = new Logger(RedisCacheService.name);
   /** Built by the first command, so constructing the driver opens nothing. */
   private client?: Redis;
   private readonly onRead: CacheReadObserver | undefined;
@@ -44,15 +45,34 @@ export class RedisCacheService extends CacheService implements OnModuleDestroy {
   }
 
   private get redis(): Redis {
-    this.client ??= new Redis({
+    this.client ??= this.connect();
+    return this.client;
+  }
+
+  /**
+   * Fails fast, so a Redis outage degrades a request instead of hanging it:
+   * with ioredis's defaults a command is retried twenty times, so a caller's
+   * `catch` runs ten seconds later, or never when Redis is only frozen. A
+   * command waits a second at most, the first one's connection included.
+   */
+  private connect(): Redis {
+    const client = new Redis({
       host: this.configService.get('redis.host'),
       port: this.configService.get('redis.port'),
       // Optional — `REDIS_PASSWORD` in the root .env. Read here rather than at
       // one call site only, or a `requirepass` Redis accepts the queue and
       // refuses the cache.
       password: this.configService.get<string>('redis.password') || undefined,
+      maxRetriesPerRequest: 1,
+      connectTimeout: 2_000,
+      commandTimeout: 1_000,
     });
-    return this.client;
+    // ioredis emits `error` on every failed reconnect attempt, and prints it
+    // raw when nobody listens. It reconnects on its own.
+    client.on('error', (error: Error) => {
+      this.logger.warn({ message: 'Redis unavailable', error: error.message });
+    });
+    return client;
   }
 
   async onModuleDestroy(): Promise<void> {

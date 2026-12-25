@@ -10,6 +10,8 @@ Redis cache abstraction for the NestJS API, backed by
   creates its client on the first command rather than in its constructor,
   and quits it on shutdown (`onModuleDestroy`), so the app boots without
   Redis for `generate:openapi`.
+  Every command fails within about a second while Redis is down or frozen,
+  so a caller that catches and carries on does it while its request is alive.
 - `CacheModule` — NestJS module that binds `CacheService` to `RedisCacheService`
   and reads connection config from `@nestjs/config`. `register()` takes
   `RedisCacheOptions`; `registerAsync({ inject, useFactory })` builds them
