@@ -18,6 +18,9 @@
     "arch": {
       "dependsOn": ["^build"]
     },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
     "test": {
       "cache": false
     },

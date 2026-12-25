@@ -13,6 +13,7 @@ pnpm --filter @flama/api dev          # http://localhost:3001, Swagger at /docs
 pnpm --filter @flama/api test
 pnpm --filter @flama/api test:integration
 pnpm --filter @flama/api arch         # dependency-cruiser boundaries
+pnpm --filter @flama/api typecheck    # the source and every spec, which the build leaves out
 pnpm generate:api-client              # after an endpoint changes
 ```
 
