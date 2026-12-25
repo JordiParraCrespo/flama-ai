@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 /** Asks before signing every other device out at once, and owns that revoke. */
 export function RevokeOtherSessionsDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const revokeOthers = useRevokeOtherProfileSessions({ onSuccess: onClose });
+  const revokeOthers = useRevokeOtherProfileSessions();
 
   return (
     <ConfirmDialog
@@ -15,7 +15,8 @@ export function RevokeOtherSessionsDialog({ onClose }: { onClose: () => void }) 
       pending={revokeOthers.isPending}
       error={revokeOthers.error}
       onClose={onClose}
-      onConfirm={() => revokeOthers.mutate()}
+      // On the call, not the hook: a late answer must not close a dialog opened since.
+      onConfirm={() => revokeOthers.mutate(undefined, { onSuccess: onClose })}
     />
   );
 }

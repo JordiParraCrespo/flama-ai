@@ -7,6 +7,7 @@ import {
   Switch,
 } from '@flama/design-system-web';
 import {
+  changedFields,
   FieldRow,
   RowControl,
   RowMeta,
@@ -15,7 +16,6 @@ import {
   useZodResolver,
 } from '@flama/frontend-web';
 import {
-  DEFAULT_USER_SETTINGS,
   LOCALES,
   type Locale,
   TABLE_DENSITIES,
@@ -28,9 +28,9 @@ import { useTranslation } from 'react-i18next';
 /**
  * Preferences save on change, one `PUT` per control — the reference design has
  * no save button here, and a preferences pane that needs one is a pane people
- * leave without saving. Every control still goes through the form and its
- * resolver: the endpoint is a full replace, so what is sent is the whole
- * document, validated, rather than the one switch that moved.
+ * leave without saving. What is handed up is only what differs from the saved
+ * preferences, so moving one switch never puts back another that changed on a
+ * different device since.
  *
  * Theme and language arrive as props rather than from the saved document: the
  * section reads what this browser is showing, and applies a change itself. The
@@ -43,33 +43,33 @@ export function PreferencesForm({
   disabled,
   onSubmit,
 }: {
-  /** The server's copy of the document, once it has arrived. */
-  saved: Partial<UpdateUserSettingsDto> | undefined;
+  /** The server's copy of the document. */
+  saved: Omit<UpdateUserSettingsDto, 'theme' | 'locale'>;
   /** The theme this browser is showing. */
   theme: UpdateUserSettingsDto['theme'];
   /** The language this browser is showing. */
   locale: Locale;
   disabled: boolean;
-  onSubmit: (values: UpdateUserSettingsDto) => void;
+  onSubmit: (changes: Partial<UpdateUserSettingsDto>) => void;
 }) {
   const { t } = useTranslation();
+  const shown: UpdateUserSettingsDto = {
+    theme,
+    locale,
+    density: saved.density,
+    weeklyDigest: saved.weeklyDigest,
+    productUpdates: saved.productUpdates,
+  };
 
   const { control, handleSubmit, setValue } = useForm<UpdateUserSettingsDto>({
     resolver: useZodResolver(updateUserSettingsSchema),
-    // `values`, not `defaultValues`: the document arrives after the first
-    // render and every save answers with the whole of it.
-    values: {
-      theme,
-      locale,
-      density: saved?.density ?? DEFAULT_USER_SETTINGS.density,
-      weeklyDigest: saved?.weeklyDigest ?? DEFAULT_USER_SETTINGS.weeklyDigest,
-      productUpdates: saved?.productUpdates ?? DEFAULT_USER_SETTINGS.productUpdates,
-    },
+    // `values`, not `defaultValues`: every save answers with the whole document.
+    values: shown,
   });
 
-  const submit = handleSubmit((values) => onSubmit(values));
+  const submit = handleSubmit((values) => onSubmit(changedFields(shown, values)));
 
-  /** Sets one field and sends the whole document. */
+  /** Sets one field and saves it. */
   function save<K extends keyof UpdateUserSettingsDto>(key: K, value: UpdateUserSettingsDto[K]) {
     // `as never`: React Hook Form types `setValue`'s value through a path
     // lookup that cannot be narrowed by a generic key, and the parameter

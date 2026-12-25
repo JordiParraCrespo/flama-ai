@@ -1,13 +1,21 @@
 import { Button, FieldError, Input } from '@flama/design-system-web';
 import type { ProfileEntity } from '@flama/frontend-consumer';
-import { CardFoot, FieldRow, SectionCard, useZodResolver } from '@flama/frontend-web';
+import {
+  CardFoot,
+  changedFields,
+  DROP_TYPED,
+  FieldRow,
+  KEEP_TYPED,
+  SectionCard,
+  useZodResolver,
+} from '@flama/frontend-web';
 import { updateProfileSchema } from '@flama/shared/schemas/profile';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
 /**
- * The card submits every field at once, so the shared PATCH schema's
+ * The card checks every field at once, so the shared PATCH schema's
  * optionality is not what this form validates against — and its `phone` and
  * `jobTitle` reject the empty string a cleared input produces, because in a
  * PATCH "leave it alone" is `undefined` and "clear it" is `null`. The two
@@ -16,8 +24,8 @@ import { z } from 'zod';
  * blank one back to `null`.
  */
 const detailsFormSchema = updateProfileSchema.required({ firstName: true, lastName: true }).extend({
-  phone: z.string().max(32),
-  jobTitle: z.string().max(120),
+  phone: z.string().trim().max(32),
+  jobTitle: z.string().trim().max(120),
 });
 
 export type DetailsFormValues = z.infer<typeof detailsFormSchema>;
@@ -31,59 +39,84 @@ export function toDetailsFormValues(profile: ProfileEntity): DetailsFormValues {
   };
 }
 
+/**
+ * `values` is the saved profile: a refetch updates the fields nobody is editing
+ * and leaves what was typed, and Save sends only what differs from it, so
+ * neither side undoes the other's edit.
+ */
 export function DetailsForm({
   values,
   email,
   isPending,
   onSubmit,
 }: {
-  /** Re-seeds the form whenever the saved profile changes. */
   values: DetailsFormValues;
   /** Shown read-only: the address is the account's identity. */
   email: string;
   isPending: boolean;
-  onSubmit: (values: DetailsFormValues) => void;
+  /** Resolves with the profile as it was stored; rejects when the request fails. */
+  onSubmit: (changes: Partial<DetailsFormValues>) => Promise<DetailsFormValues>;
 }) {
   const { t } = useTranslation();
 
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isDirty },
   } = useForm<DetailsFormValues>({
     resolver: useZodResolver(detailsFormSchema),
-    // A save answers with the saved document, and so does anything else that
-    // refreshes it (another tab, an avatar upload). `values` re-seeds the form
-    // from it whenever it changes, which keeps "dirty" honest instead of
-    // leaving the card looking unsaved — and does so without an effect calling
-    // `reset` a render late.
     values,
+    resetOptions: KEEP_TYPED,
+  });
+
+  const submit = handleSubmit(async (next) => {
+    const changes = changedFields(values, next);
+    try {
+      // Only space around a value, or what another device already saved, is
+      // nothing to send.
+      const stored = Object.keys(changes).length > 0 ? await onSubmit(changes) : values;
+      reset(stored, DROP_TYPED);
+    } catch {
+      // The section shows the failure; the edits stay for another attempt.
+    }
   });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+    <form onSubmit={submit} noValidate>
       <SectionCard>
         <FieldRow label={t('profile.details.firstName')}>
-          <Input
-            {...register('firstName')}
-            id="profile-first-name"
-            aria-label={t('profile.details.firstName')}
-            autoComplete="given-name"
-            aria-invalid={Boolean(errors.firstName)}
-            disabled={isPending}
+          <Controller
+            control={control}
+            name="firstName"
+            render={({ field }) => (
+              <Input
+                {...field}
+                id="profile-first-name"
+                aria-label={t('profile.details.firstName')}
+                autoComplete="given-name"
+                aria-invalid={Boolean(errors.firstName)}
+                disabled={isPending}
+              />
+            )}
           />
           <FieldError errors={[errors.firstName]} />
         </FieldRow>
 
         <FieldRow label={t('profile.details.lastName')}>
-          <Input
-            {...register('lastName')}
-            id="profile-last-name"
-            aria-label={t('profile.details.lastName')}
-            autoComplete="family-name"
-            aria-invalid={Boolean(errors.lastName)}
-            disabled={isPending}
+          <Controller
+            control={control}
+            name="lastName"
+            render={({ field }) => (
+              <Input
+                {...field}
+                id="profile-last-name"
+                aria-label={t('profile.details.lastName')}
+                autoComplete="family-name"
+                aria-invalid={Boolean(errors.lastName)}
+                disabled={isPending}
+              />
+            )}
           />
           <FieldError errors={[errors.lastName]} />
         </FieldRow>
@@ -101,14 +134,20 @@ export function DetailsForm({
         </FieldRow>
 
         <FieldRow label={t('profile.details.phone')}>
-          <Input
-            {...register('phone')}
-            id="profile-phone"
-            type="tel"
-            aria-label={t('profile.details.phone')}
-            autoComplete="tel"
-            aria-invalid={Boolean(errors.phone)}
-            disabled={isPending}
+          <Controller
+            control={control}
+            name="phone"
+            render={({ field }) => (
+              <Input
+                {...field}
+                id="profile-phone"
+                type="tel"
+                aria-label={t('profile.details.phone')}
+                autoComplete="tel"
+                aria-invalid={Boolean(errors.phone)}
+                disabled={isPending}
+              />
+            )}
           />
           <FieldError errors={[errors.phone]} />
         </FieldRow>
@@ -117,13 +156,19 @@ export function DetailsForm({
           label={t('profile.details.jobTitle')}
           hint={t('profile.details.jobTitleDescription')}
         >
-          <Input
-            {...register('jobTitle')}
-            id="profile-job-title"
-            aria-label={t('profile.details.jobTitle')}
-            autoComplete="organization-title"
-            aria-invalid={Boolean(errors.jobTitle)}
-            disabled={isPending}
+          <Controller
+            control={control}
+            name="jobTitle"
+            render={({ field }) => (
+              <Input
+                {...field}
+                id="profile-job-title"
+                aria-label={t('profile.details.jobTitle')}
+                autoComplete="organization-title"
+                aria-invalid={Boolean(errors.jobTitle)}
+                disabled={isPending}
+              />
+            )}
           />
           <FieldError errors={[errors.jobTitle]} />
         </FieldRow>
@@ -134,11 +179,11 @@ export function DetailsForm({
             variant="ghost"
             size="lg"
             disabled={!isDirty || isPending}
-            onClick={() => reset(values)}
+            onClick={() => reset(values, DROP_TYPED)}
           >
             {t('profile.details.cancel')}
           </Button>
-          <Button type="submit" size="lg" disabled={isPending}>
+          <Button type="submit" size="lg" disabled={!isDirty || isPending}>
             {t('profile.details.save')}
           </Button>
         </CardFoot>

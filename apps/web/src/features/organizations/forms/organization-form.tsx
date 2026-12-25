@@ -1,6 +1,13 @@
 import { Button, Field, FieldError, FieldGroup, Input } from '@flama/design-system-web';
-import { CardFoot, FieldRow, SectionCard, useZodResolver } from '@flama/frontend-web';
-import { useForm } from 'react-hook-form';
+import {
+  CardFoot,
+  DROP_TYPED,
+  FieldRow,
+  KEEP_TYPED,
+  SectionCard,
+  useZodResolver,
+} from '@flama/frontend-web';
+import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { LogoPreview } from '@/features/organizations/components/logo-preview';
 import { RemoveLogoButton } from '@/features/organizations/components/remove-logo-button';
@@ -21,20 +28,19 @@ export function OrganizationForm({
   onChange,
   onSubmit,
 }: {
-  /** Re-seeds the form whenever the saved organization changes. */
+  /** The saved organization: a change to it reaches the fields nobody edited. */
   values: OrganizationFormDto;
   /** True while the organization is still loading, or there is none to edit. */
   disabled: boolean;
   isPending: boolean;
   /** Called on every user edit, so a stale failure can be cleared. */
   onChange: () => void;
-  /** Resolves once the changes are saved; rejects when the request fails. */
-  onSubmit: (values: OrganizationFormDto) => Promise<void>;
+  /** Resolves with the organization as it was stored; rejects when the request fails. */
+  onSubmit: (values: OrganizationFormDto) => Promise<OrganizationFormDto>;
 }) {
   const { t } = useTranslation();
 
   const {
-    register,
     handleSubmit,
     reset,
     setValue,
@@ -43,18 +49,17 @@ export function OrganizationForm({
   } = useForm<OrganizationFormDto>({
     resolver: useZodResolver(organizationFormSchema),
     values,
+    resetOptions: KEEP_TYPED,
   });
 
   const submitting = isPending || isSubmitting;
 
   const submit = handleSubmit(async (next) => {
     try {
-      await onSubmit(next);
+      reset(await onSubmit(next), DROP_TYPED);
     } catch {
       // The section shows the failure; the edits stay for another attempt.
-      return;
     }
-    reset(next);
   });
 
   return (
@@ -63,12 +68,22 @@ export function OrganizationForm({
         <SectionCard>
           <FieldRow label={t('settings.general.name')} hint={t('settings.general.nameHint')}>
             <Field data-invalid={Boolean(errors.name)}>
-              <Input
-                {...register('name', { onChange })}
-                id="organization-name"
-                aria-label={t('settings.general.name')}
-                aria-invalid={Boolean(errors.name)}
-                disabled={submitting || disabled}
+              <Controller
+                control={control}
+                name="name"
+                render={({ field }) => (
+                  <Input
+                    {...field}
+                    onChange={(event) => {
+                      field.onChange(event);
+                      onChange();
+                    }}
+                    id="organization-name"
+                    aria-label={t('settings.general.name')}
+                    aria-invalid={Boolean(errors.name)}
+                    disabled={submitting || disabled}
+                  />
+                )}
               />
               <FieldError errors={[errors.name]} />
             </Field>
@@ -78,14 +93,24 @@ export function OrganizationForm({
             <div className="flex items-start gap-4">
               <LogoPreview control={control} />
               <Field data-invalid={Boolean(errors.logo)} className="min-w-0 flex-1 gap-2">
-                <Input
-                  {...register('logo', { onChange })}
-                  id="organization-logo"
-                  type="url"
-                  placeholder="https://…"
-                  aria-label={t('settings.general.logoUrl')}
-                  aria-invalid={Boolean(errors.logo)}
-                  disabled={submitting || disabled}
+                <Controller
+                  control={control}
+                  name="logo"
+                  render={({ field }) => (
+                    <Input
+                      {...field}
+                      onChange={(event) => {
+                        field.onChange(event);
+                        onChange();
+                      }}
+                      id="organization-logo"
+                      type="url"
+                      placeholder="https://…"
+                      aria-label={t('settings.general.logoUrl')}
+                      aria-invalid={Boolean(errors.logo)}
+                      disabled={submitting || disabled}
+                    />
+                  )}
                 />
                 <FieldError errors={[errors.logo]} />
                 <RemoveLogoButton

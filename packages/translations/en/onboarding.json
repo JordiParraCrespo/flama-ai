@@ -4,6 +4,7 @@
   "invitation": {
     "join": "Join",
     "joining": "Joining…",
+    "loadFailed": "Your invitations could not be loaded.",
     "role": "Joining as {{role}}",
     "title": "You’ve been invited to a workspace"
   },
