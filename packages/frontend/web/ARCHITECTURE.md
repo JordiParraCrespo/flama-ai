@@ -19,9 +19,9 @@ importing it configures i18next; everything else is pure and may be dropped.
 | `theme` | `ThemeProvider`, `useTheme`, `ThemeToggle`, `BrandGlyph` | leaf |
 | `i18n` | the i18next instance and `i18nReady`, `useApplyUserSettings`, `LanguageSwitcher`, the person-name formatters, and — re-exported from `@flama/frontend-core` — `useLocale` and the date formatters. It reads `theme` to apply a saved theme | middle |
 | `analytics` | `PageViewTracker` | leaf |
-| `forms` | `useZodResolver` | leaf |
+| `forms` | `useZodResolver`; `KEEP_TYPED`, `DROP_TYPED` and `changedFields` for an edit form over a live record | leaf |
 | `table` | `DataTable` (a shell over a header, a body and a footer, so a keystroke in the search field does not re-render the rows), its column/facet/sort types, `useTableQuery`, `useClampedPage`, `paginateRows`, `downloadCsv` | middle |
-| `layout` | `PageHead`, `SectionNav` (the side nav of a paned page), the section primitives (`SectionCard`, `SectionRow`, `FieldRow`, …), `ConfirmDialog` | middle |
+| `layout` | `PageHead`, `SectionNav` (the side nav of a paned page), the section primitives (`SectionCard`, `SectionRow`, `FieldRow`, …), `ConfirmDialog`, `LoadFailed` (a failed read with its retry) | middle |
 | `roles` | `RolePill` | middle |
 | `shell` | `AppShell`, `AppSidebar`, `TopBar`, `UserMenu`, `CommandPalette`, `ShellProvider`/`useShell`, `useAuthorizedNav`, `useLandingRoute`, the nav types, and `useAbility` re-exported from the kernel | top |
 | `auth` | `AuthLayout`, `AuthArtPanel`, `BrandLogo`, the auth primitives, `PasswordInput`, `PasswordChecklist` (subscribes to the password field itself), `SocialLoginButtons`, `OAuthCallbackNotice`, `redirectSignedIn`, `redirectSignedOut` | top |

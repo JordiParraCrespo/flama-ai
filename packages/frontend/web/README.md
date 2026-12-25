@@ -27,8 +27,10 @@ Everything is re-exported from the package root (`src/index.ts`):
   password-requirement helpers, `redirectSignedIn` / `redirectSignedOut`.
 - **table** — `DataTable`, `DataTableColumn`, `useTableQuery`,
   `useClampedPage`, `downloadCsv`, the pagination helpers.
-- **layout** — `PageHead`, the section primitives, `ConfirmDialog`.
-- **forms** — `useZodResolver`; `useErrorMessage` is owned by frontend core and
+- **layout** — `PageHead`, the section primitives, `ConfirmDialog`,
+  `LoadFailed` (a failed read with its retry).
+- **forms** — `useZodResolver`; `KEEP_TYPED`, `DROP_TYPED` and `changedFields`
+  for an edit form over a live record; `useErrorMessage` is owned by frontend core and
   re-exported for compatibility.
 - **theme** — `ThemeProvider`, `ThemeToggle`, `BrandGlyph`.
 - **i18n** — `i18n`, `i18nReady`, `LOCALE_STORAGE_KEY`, `LanguageSwitcher`,

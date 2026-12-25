@@ -12,6 +12,7 @@ import {
   AuthEyebrow,
   AuthSubtitle,
   AuthTitle,
+  LoadFailed,
   useErrorMessage,
 } from '@flama/frontend-web';
 import { Navigate, useNavigate } from '@tanstack/react-router';
@@ -62,6 +63,16 @@ export function OnboardingScreen() {
         <Alert variant="destructive" className="mb-4">
           <AlertDescription>{resolveError(error).message}</AlertDescription>
         </Alert>
+      )}
+
+      {invitations.error && (
+        <LoadFailed
+          className="mb-4"
+          error={invitations.error}
+          fallback={t('onboarding.invitation.loadFailed')}
+          isRetrying={invitations.isFetching}
+          onRetry={() => void invitations.refetch()}
+        />
       )}
 
       {pending.length > 0 && (

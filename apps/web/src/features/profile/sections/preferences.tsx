@@ -1,6 +1,7 @@
 import { Alert, AlertDescription, Skeleton } from '@flama/design-system-web';
 import { useUpdateUserSettings, useUserSettings } from '@flama/frontend-core/react';
 import {
+  LoadFailed,
   SectionCard,
   SectionHead,
   useErrorMessage,
@@ -33,14 +34,11 @@ export function PreferencesSection() {
    * server's copy is the cross-device default, not the truth about what this
    * browser shows. A failed save leaves the device's choice and says so above.
    */
-  const onSubmit = (values: UpdateUserSettingsDto) => {
-    if (values.theme !== theme && values.theme !== 'system') setTheme(values.theme);
-    if (values.locale !== locale) void i18n.changeLanguage(values.locale);
-    update.mutate(values);
+  const onSubmit = (changes: Partial<UpdateUserSettingsDto>) => {
+    if (changes.theme && changes.theme !== 'system') setTheme(changes.theme);
+    if (changes.locale) void i18n.changeLanguage(changes.locale);
+    update.mutate(changes);
   };
-
-  const disabled = settings.isPending || update.isPending;
-  const failure = settings.error ?? update.error;
 
   if (settings.isPending) {
     return (
@@ -66,19 +64,32 @@ export function PreferencesSection() {
         sub={t('profile.preferences.description')}
       />
 
-      {failure && (
+      {settings.error && (
+        <LoadFailed
+          className="mb-4"
+          error={settings.error}
+          isRetrying={settings.isFetching}
+          onRetry={() => void settings.refetch()}
+        />
+      )}
+
+      {update.error && (
         <Alert variant="destructive" className="mb-4">
-          <AlertDescription>{resolveError(failure).message}</AlertDescription>
+          <AlertDescription>{resolveError(update.error).message}</AlertDescription>
         </Alert>
       )}
 
-      <PreferencesForm
-        saved={settings.data}
-        theme={theme}
-        locale={locale}
-        disabled={disabled}
-        onSubmit={onSubmit}
-      />
+      {/* Without the saved document there is nothing true to draw: the defaults
+          would read as this person's own choices. */}
+      {settings.data && (
+        <PreferencesForm
+          saved={settings.data}
+          theme={theme}
+          locale={locale}
+          disabled={update.isPending}
+          onSubmit={onSubmit}
+        />
+      )}
     </>
   );
 }

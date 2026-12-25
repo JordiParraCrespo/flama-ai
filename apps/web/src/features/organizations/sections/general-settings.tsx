@@ -1,7 +1,7 @@
 import { Alert, AlertDescription, toast } from '@flama/design-system-web';
 import type { OrganizationEntity } from '@flama/frontend-consumer';
 import { useOrganizations, useUpdateOrganization } from '@flama/frontend-consumer/organizations';
-import { changedFields, SectionHead, useErrorMessage } from '@flama/frontend-web';
+import { changedFields, LoadFailed, SectionHead, useErrorMessage } from '@flama/frontend-web';
 import { useTranslation } from 'react-i18next';
 import { OrganizationForm } from '@/features/organizations/forms/organization-form';
 import type { OrganizationFormDto } from '@/features/organizations/lib/organization-form';
@@ -41,6 +41,15 @@ export function GeneralSettingsSection() {
   return (
     <>
       <SectionHead title={t('settings.general.title')} sub={t('settings.general.description')} />
+
+      {organizations.error && (
+        <LoadFailed
+          className="mb-4"
+          error={organizations.error}
+          isRetrying={organizations.isFetching}
+          onRetry={() => void organizations.refetch()}
+        />
+      )}
 
       {update.error && (
         <Alert variant="destructive" className="mb-4">
