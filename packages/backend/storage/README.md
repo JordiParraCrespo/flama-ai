@@ -28,6 +28,8 @@ const key = await this.storage.upload(file, 'avatars/u/1.png', 'image/png');
 const url = await this.storage.getSignedUrl(key);
 // Or read the bytes yourself, for a private file you serve or forward.
 const bytes = await this.storage.download(key);
+// Deleting a key with nothing under it resolves on every back-end; other errors reject.
+await this.storage.delete(key);
 ```
 
 ## Scripts
