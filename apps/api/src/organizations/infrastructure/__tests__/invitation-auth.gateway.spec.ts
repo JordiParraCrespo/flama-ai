@@ -9,7 +9,6 @@ vi.mock('../../../auth/infrastructure/better-auth.config', () => ({
       rejectInvitation: vi.fn(),
       cancelInvitation: vi.fn(),
       getInvitation: vi.fn(),
-      listInvitations: vi.fn(),
       listUserInvitations: vi.fn(),
     },
   },
@@ -90,21 +89,8 @@ describe('InvitationAuthGateway', () => {
     );
   });
 
-  it('lists the pending invitations of an organization', async () => {
-    api.listInvitations.mockResolvedValue([
-      invitation,
-      invitation,
-      { ...invitation, status: 'canceled' },
-    ]);
-    const result = await gateway.listForOrganization(headers, 'org1');
-    expect(result).toHaveLength(2);
-    expect(api.listInvitations).toHaveBeenCalledWith(
-      expect.objectContaining({ query: { organizationId: 'org1' } }),
-    );
-  });
-
   it('lists the caller’s pending invitations', async () => {
-    api.listUserInvitations.mockResolvedValue([invitation]);
+    api.listUserInvitations.mockResolvedValue([invitation, { ...invitation, status: 'canceled' }]);
     const result = await gateway.listForCaller(headers);
     expect(result).toHaveLength(1);
   });

@@ -94,4 +94,31 @@ describe('Better Auth’s organization routes (integration)', () => {
 
     expect(response.status).toBe(201);
   });
+
+  // Better Auth's own list reads 100 invitations of any status, so a hundred
+  // answered ones would leave no room for the one still pending.
+  it('lists an organization’s pending invitations however many were answered, to a member only', async () => {
+    const caller = await owner();
+    await dataSource.query(
+      `INSERT INTO "invitation" ("id", "organizationId", "email", "role", "status", "inviterId", "expiresAt")
+       SELECT gen_random_uuid(), $1, 'answered-' || n || '@example.com', 'member', 'canceled', $2,
+              now() + interval '1 day'
+         FROM generate_series(1, 100) AS n`,
+      [caller.orgId, caller.id],
+    );
+    const email = `invitee-${randomUUID()}@example.com`;
+    const path = `${baseUrl}/api/v1/organizations/${caller.orgId}/invitations`;
+    await fetch(path, {
+      method: 'POST',
+      headers: json(caller.token),
+      body: JSON.stringify({ email }),
+    });
+
+    const listed = await fetch(path, { headers: json(caller.token) });
+    expect(await listed.json()).toMatchObject([{ email, status: 'pending' }]);
+
+    const stranger = await owner();
+    const refused = await fetch(path, { headers: json(stranger.token) });
+    expect(refused.status).toBe(403);
+  });
 });

@@ -13,9 +13,10 @@ export interface AcceptedInvitation {
  * the `invitation` table and checks, from the incoming request's headers, that
  * the caller may issue an invitation or is the one it was sent to.
  *
- * The lists answer pending invitations only: the provider keeps a cancelled or
+ * The list answers pending invitations only: the provider keeps a cancelled or
  * answered one as a row with another status, and nobody asking for "the
- * invitations" means those.
+ * invitations" means those. An organization's own list is a read of Postgres
+ * (`InvitationRepositoryPort.findPending`).
  */
 export interface InvitationAuthPort {
   invite(
@@ -27,6 +28,5 @@ export interface InvitationAuthPort {
   reject(headers: IncomingHttpHeaders, invitationId: string): Promise<Invitation>;
   cancel(headers: IncomingHttpHeaders, invitationId: string): Promise<Invitation>;
   get(headers: IncomingHttpHeaders, invitationId: string): Promise<Invitation>;
-  listForOrganization(headers: IncomingHttpHeaders, organizationId: string): Promise<Invitation[]>;
   listForCaller(headers: IncomingHttpHeaders): Promise<Invitation[]>;
 }
