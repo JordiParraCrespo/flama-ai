@@ -5,6 +5,13 @@
  * edit to that file rather than a line nobody notices; a listed edge nothing
  * uses any more fails too, so the graph only ever shrinks silently.
  *
+ * Modules never form a cycle, listed or not, and a type-only import counts:
+ * two modules that need each other's types cannot be read, moved or replaced
+ * apart. `no-circular` in `.dependency-cruiser.cjs` sees only files that
+ * import each other, so a module cycle through unrelated files passes it. The
+ * kernel is outside this, as it is outside the list: every module imports it,
+ * and `auth` and `authz` list what they import back.
+ *
  * The edges are dependency-cruiser's, read with the same parser and tsconfig
  * as `pnpm --filter @flama/api arch`, so the two checks never disagree on what
  * imports what. Run with `pnpm check:api-structure`.
@@ -74,6 +81,44 @@ async function moduleImports(apiDir, modules) {
   }
 }
 
+/** The shortest way from `from` back to itself, as module names, or undefined. */
+function cycleThrough(graph, from) {
+  const cameFrom = new Map();
+  const queue = [from];
+  for (const at of queue) {
+    for (const to of [...graph.get(at).keys()].sort()) {
+      if (to === from) {
+        const path = [from];
+        for (let step = at; step !== from; step = cameFrom.get(step)) path.unshift(step);
+        return [from, ...path];
+      }
+      if (cameFrom.has(to)) continue;
+      cameFrom.set(to, at);
+      queue.push(to);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * One shortest cycle for each module that is in one, as `{ from, to }` steps,
+ * each cycle reported once however many of its modules it was found from.
+ */
+function moduleCycles(graph) {
+  const found = new Map();
+  for (const name of [...graph.keys()].sort()) {
+    const cycle = cycleThrough(graph, name);
+    if (!cycle) continue;
+    const steps = cycle.slice(1).map((to, i) => ({ from: cycle[i], to }));
+    const key = steps
+      .map(({ from, to }) => `${from}>${to}`)
+      .sort()
+      .join();
+    if (!found.has(key)) found.set(key, steps);
+  }
+  return [...found.values()];
+}
+
 /**
  * The API modules `features.json` gives to an installed plugin, read from the
  * entry's `paths` (`apps/api/src/<module>`). Empty when there is no manifest.
@@ -129,6 +174,18 @@ export async function checkModuleGraph(apiDir, { featuresFile } = {}) {
       );
     }
   }
+  const held = [...actual].filter(([name]) => !unheld.has(name));
+  const heldGraph = new Map(
+    held.map(([name, targets]) => [name, new Map([...targets].filter(([to]) => !unheld.has(to)))]),
+  );
+  for (const steps of moduleCycles(heldGraph)) {
+    const path = [steps[0].from, ...steps.map(({ to }) => to)].join(' → ');
+    const files = steps.map(({ from, to }) => `${actual.get(from).get(to)} imports from ${to}`);
+    fail(
+      'module-dependency-cycle',
+      `modules import each other: ${path} (${files.join('; ')}). Let one side own the port the other implements`,
+    );
+  }
   for (const [from, targets] of Object.entries(listed)) {
     for (const to of targets) {
       if (actual.get(from)?.has(to)) continue;
@@ -153,7 +210,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     JSON.parse(readFileSync(join(root, 'apps/api/module-graph.json'), 'utf8')).modules,
   );
   console.log(
-    `API module graph: ${edges.flat().length} listed dependencies, all in use, none unlisted.`,
+    `API module graph: ${edges.flat().length} listed dependencies, all in use, none unlisted, no cycles.`,
   );
   if (unheld.length > 0) {
     console.log(

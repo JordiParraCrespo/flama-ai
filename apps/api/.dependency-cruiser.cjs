@@ -19,7 +19,7 @@
  * error-catalog sweeps) deliberately enumerate every controller in the app.
  * Tests are held to the structure contract, not to the dependency direction.
  */
-const TESTS = ['\\.spec\\.ts$', '^src/[^/]+/__tests__/', '^src/__tests__/'];
+const TESTS = ['\\.spec\\.ts$', '/__tests__/'];
 
 /**
  * What one module may reach for in another. Anything else — a handler, a
@@ -51,6 +51,17 @@ const CROSS_MODULE_PUBLIC_SURFACE = [
   '^src/auth/infrastructure/better-auth\\.config\\.ts$',
 ];
 
+/**
+ * Ledger: these three read ORM repositories directly and still need a port.
+ * All of them reach across into organizations'/roles' tables, which is what
+ * makes the port worth defining rather than inlining.
+ */
+const READS_ORM_REPOSITORIES = [
+  '^src/authz/application/active-organization\\.resolver\\.ts$',
+  '^src/authz/application/principal-residency\\.policy\\.ts$',
+  '^src/authz/application/scope\\.resolver\\.ts$',
+];
+
 module.exports = {
   forbidden: [
     {
@@ -59,6 +70,14 @@ module.exports = {
       severity: 'error',
       from: { path: '^src/' },
       to: { circular: true },
+    },
+    {
+      name: 'production-imports-no-tests',
+      comment:
+        'Production code imports no test code: a spec, or a helper under a __tests__/ folder, type-only imports and re-exports included. tsconfig.build.json leaves both out of the build, so such an import fails there or ships a fake. A test may import whatever it likes.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: TESTS },
+      to: { path: TESTS },
     },
     {
       name: 'domain-stays-pure',
@@ -115,7 +134,8 @@ module.exports = {
         'TypeORM persistence models (*.orm-entity.ts) belong to the database layer. Outer layers use the domain entity instead. (The mapper and module wiring are exempt.)',
       severity: 'error',
       from: {
-        path: '^src/[^/]+/(domain|commands|queries|dtos)/',
+        path: '^src/[^/]+/(domain|commands|queries|application|dtos|guards|decorators|interceptors)/',
+        pathNot: READS_ORM_REPOSITORIES,
       },
       to: { path: '\\.orm-entity\\.ts$' },
     },
@@ -125,15 +145,8 @@ module.exports = {
         'TypeORM is a detail of the persistence adapter. Everything inside it — including application-layer policies and resolvers — asks a repository port instead, so the store can change without them noticing.',
       severity: 'error',
       from: {
-        path: '^src/[^/]+/(domain|commands|queries|application|dtos)/',
-        // Ledger: these three read ORM repositories directly and still need a
-        // port. All of them reach across into organizations'/roles' tables,
-        // which is what makes the port worth defining rather than inlining.
-        pathNot: [
-          '^src/authz/application/active-organization\\.resolver\\.ts$',
-          '^src/authz/application/principal-residency\\.policy\\.ts$',
-          '^src/authz/application/scope\\.resolver\\.ts$',
-        ],
+        path: '^src/[^/]+/(domain|commands|queries|application|dtos|guards|decorators|interceptors)/',
+        pathNot: READS_ORM_REPOSITORIES,
       },
       to: { path: 'node_modules/(typeorm|@nestjs/typeorm)/' },
     },
@@ -190,6 +203,14 @@ module.exports = {
       severity: 'error',
       from: { path: '^src/', pathNot: ['^src/[^/]+/database/', ...TESTS] },
       to: { path: '^src/database/transaction-context\\.ts$' },
+    },
+    {
+      name: 'config-imports-no-module',
+      comment:
+        'src/config is read by every module and belongs to none, so it imports none. An import here ties two modules together where module-graph.json, which leaves src/config out, cannot see it.',
+      severity: 'error',
+      from: { path: '^src/config/', pathNot: TESTS },
+      to: { path: '^src/(?!config/)[^/]+/' },
     },
     {
       name: 'no-cross-module-internals',
