@@ -389,14 +389,17 @@ graph can still be unnavigable.
   entry as a target). A module that starts importing from one it is not listed
   against fails, so a new coupling between features is a reviewed edit to
   that file; a listed edge nothing uses any more fails until it is deleted, so
-  the graph only shrinks on its own. An optional feature's entry and edges are
+  the graph only shrinks on its own. Modules that import each other in a cycle
+  fail, listed or not and for a type alone; the kernel is outside that too. An optional feature's entry and edges are
   `json` edits of its `features.json` entry, so a prune takes them out and a
   plugin install puts its own in; a plugin's module the graph does not name
   yet is left out and named in the output. Run `pnpm check:api-structure`.
 - **`.dependency-cruiser.cjs`** encodes the boundaries (domain purity, no
   outward domain imports, handlers use ports not adapters, controllers go
   through the bus, TypeORM and Better Auth stay behind adapters, no cross-slice
-  and no cross-module internals). Run `pnpm --filter @flama/api arch`.
+  and no cross-module internals, `src/config` imports no module, production code
+  imports no spec or `__tests__/` helper). Run `pnpm --filter @flama/api arch`;
+  `scripts/arch-rules.test.mjs` proves the rules nothing here breaks still bite.
 - **Ledger entries.** Where a dependency rule carries a `pathNot` naming
   specific files, those are known violations awaiting a refactor, not
   exemptions. The comment beside each says what it is waiting for. Adding a

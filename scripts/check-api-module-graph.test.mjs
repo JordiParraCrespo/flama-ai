@@ -99,3 +99,49 @@ test('a module the starter ships is never left out, whatever features.json says 
   const notAPlugin = { gadget: { paths: ['apps/api/src/gadget'] } };
   assert.deepEqual(await check(IMPORTS_GADGET, {}, notAPlugin), ['module-dependency-unlisted']);
 });
+
+test('two modules importing each other are a cycle even when listed, through unrelated files and types alone', async () => {
+  const { errors } = await run(
+    {
+      'src/widget/widget.mapper.ts':
+        "import type { Gadget } from '../gadget/gadget.types';\nexport const m = (g: Gadget) => g;",
+      'src/widget/widget.port.ts': 'export interface WidgetPort { id: string }',
+      'src/gadget/gadget.types.ts': 'export interface Gadget { id: string }',
+      'src/gadget/gadget.adapter.ts':
+        "import type { WidgetPort } from '../widget/widget.port';\nexport const a = (w: WidgetPort) => w;",
+    },
+    { widget: ['gadget'], gadget: ['widget'] },
+  );
+  assert.deepEqual(
+    errors.map((e) => e.kind),
+    ['module-dependency-cycle'],
+  );
+  assert.match(errors[0].message, /gadget → widget → gadget/);
+  assert.match(errors[0].message, /src\/gadget\/gadget\.adapter\.ts imports from widget/);
+});
+
+test('a cycle through a third module is reported once, and a shared dependency is not one', async () => {
+  const chain = {
+    'src/widget/a.ts': "import { b } from '../gadget/b';\nexport const a = b;",
+    'src/gadget/b.ts': "import { c } from '../doodad/c';\nexport const b = c;",
+    'src/doodad/c.ts': 'export const c = 1;',
+  };
+  assert.deepEqual(
+    await check(
+      {
+        ...chain,
+        'src/doodad/d.ts': "export const d = () => import('../widget/e');",
+        'src/widget/e.ts': 'export const e = 1;',
+      },
+      { widget: ['gadget'], gadget: ['doodad'], doodad: ['widget'] },
+    ),
+    ['module-dependency-cycle'],
+  );
+  assert.deepEqual(
+    await check(
+      { ...chain, 'src/widget/f.ts': "import { c } from '../doodad/c';\nexport const f = c;" },
+      { widget: ['doodad', 'gadget'], gadget: ['doodad'] },
+    ),
+    [],
+  );
+});

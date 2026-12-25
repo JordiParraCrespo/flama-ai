@@ -60,6 +60,10 @@ and `arch` script). A package:
   devDependency at runtime (a type-only import may name one);
 - imports nothing from `apps/*` or `packages/frontend/*`, and has no import
   cycle;
+- ships no test code: production code never imports a spec or a `__tests__`
+  file. A helper other packages' tests use lives in a `testing/` folder and is
+  exported (`backend-authz`'s `expectAbility`), so it is production code like
+  the rest;
 - `ddd` imports no workspace package at all: it is the bottom of the stack.
 
 ## A driver's lifecycle
@@ -115,7 +119,7 @@ compile. Adding to `ALLOWED` is a decision for review, in its own diff.
 
 ## Shared config dependency
 
-All backend packages depend on `@flama/tsconfig` for TypeScript config. Reference it via workspace protocol: `"@flama/tsconfig": "workspace:*"`.
+All backend packages depend on `@flama/tsconfig` for TypeScript config. Reference it via workspace protocol: `"@flama/tsconfig": "workspace:^"`.
 
 ## Deliberate exception: `@flama/auth` ships TypeScript sources
 

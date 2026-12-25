@@ -57,7 +57,11 @@ heartbeat), not for code that reads the clock.
 A `Pick<Port, 'findOneById' | 'save'>` literal is the strong form: a handler
 that starts calling another method fails to compile. `as unknown as Port` is
 the shortcut much of the codebase uses, and it hides exactly that. Never
-`{} as Port` for a dependency the path exercises.
+`{} as Port` for a dependency the path exercises. CI type-checks the specs of
+`apps/api`, unit and integration (`pnpm --filter @flama/api typecheck`), and
+the build of `core` includes its own. The other backend packages' builds leave
+their specs out, and Vitest strips types, so a spec there can be wrong about a
+type and pass.
 
 **Adapter specs** are rare, because the integration suite is the adapter's
 owner. When one fakes `manager.query`, it returns the **driver's** shape for
