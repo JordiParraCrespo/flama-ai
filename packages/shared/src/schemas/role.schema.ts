@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { roleConditionProblems } from '../permissions/conditions';
 
 /**
  * A single CASL rule on a role. `action` and `subject` are free-form so admins
@@ -14,6 +15,23 @@ export const permissionSchema = z.object({
   reason: z.string().optional(),
 });
 
+/**
+ * A rule as a role is written with it: conditions the permission engine cannot
+ * evaluate are refused, since it would ignore them and a deny would deny
+ * nothing. {@link permissionSchema} stays the shape a role is read with, so one
+ * saved before this check can still be read and corrected.
+ */
+export const permissionInputSchema = permissionSchema.extend({
+  conditions: z
+    .record(z.string(), z.unknown())
+    .superRefine((conditions, ctx) => {
+      for (const { path, message } of roleConditionProblems(conditions)) {
+        ctx.addIssue({ code: 'custom', path, message });
+      }
+    })
+    .optional(),
+});
+
 export const createRoleSchema = z.object({
   name: z
     .string()
@@ -21,17 +39,17 @@ export const createRoleSchema = z.object({
     .max(50)
     .regex(/^[a-zA-Z0-9][a-zA-Z0-9 _-]*$/),
   description: z.string().max(255).optional(),
-  permissions: z.array(permissionSchema).default([]),
+  permissions: z.array(permissionInputSchema).default([]),
 });
 
 export const updateRoleSchema = z.object({
   description: z.string().max(255).optional(),
-  permissions: z.array(permissionSchema).optional(),
+  permissions: z.array(permissionInputSchema).optional(),
 });
 
 /** Replace the full permission set of a role (granular permission editing). */
 export const updateRolePermissionsSchema = z.object({
-  permissions: z.array(permissionSchema),
+  permissions: z.array(permissionInputSchema),
 });
 
 /** Replace the set of roles assigned to a user. */

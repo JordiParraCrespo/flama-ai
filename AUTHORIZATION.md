@@ -16,7 +16,7 @@
 | Resource registry (`defineResource`, `ResourceRegistry`) | `packages/backend/authz/src/registry/` |
 | `AccessScope`, `ScopeResolverPort`, the default resolver | `packages/backend/authz/src/scope/`, `apps/api/src/authz/application/scope.resolver.ts` |
 | SQL predicate generation + `ScopedRepositoryBase` | `packages/backend/authz/src/scope/` |
-| `${scope.*}` placeholders, deny precedence | `packages/shared/src/permissions/index.ts` |
+| `${scope.*}` placeholders (refused in a stored role until `AbilityFactory` passes a `scope`), deny precedence | `packages/shared/src/permissions/` |
 | Fail-closed `PoliciesGuard`, `@NoPolicy`, coverage test | `apps/api/src/auth/guards/`, `apps/api/src/__tests__/` |
 | Org-scoped roles + `X-Active-Organization` validation | `apps/api/src/migrations/1781400000000-AddOrgScopedRoles.ts`, `apps/api/src/authz/application/` |
 | Generic `access_grant` table | `apps/api/src/migrations/1781500000000-AddAccessGrants.ts` |

@@ -93,6 +93,11 @@ hold. They are the role-side and grant-side twins of `grantableScopes`, which
 already protects credential minting. Without them, `update Role` is effectively
 `manage all`: compose the role, assign it to yourself, done.
 
+A rule whose conditions CASL cannot evaluate (`$or`, an unknown operator, a
+placeholder nothing resolves) is refused when a role is written; one stored
+before that grants nothing as an allow and denies its whole subject as a deny.
+The supported conditions are `packages/shared/src/permissions/conditions.ts`.
+
 ## Testing
 
 ```ts

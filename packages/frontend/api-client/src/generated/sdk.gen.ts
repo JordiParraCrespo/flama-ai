@@ -254,6 +254,8 @@ export const findAll2 = <ThrowOnError extends boolean = false>(options?: Options
 
 /**
  * Create role
+ *
+ * Created in the active organization; with none, a platform admin (`manage all`) creates a global role. Conditions compare fields with a value or with `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$all`, `$size`, `$exists`, `$regex` and `$elemMatch`; `$or`, `$and`, `$nor` and `$not` are refused.
  */
 export const create2 = <ThrowOnError extends boolean = false>(options: Options<Create2Data, ThrowOnError>): RequestResult<Create2Responses, Create2Errors, ThrowOnError> => (options.client ?? client).post<Create2Responses, Create2Errors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -285,6 +287,8 @@ export const findOne2 = <ThrowOnError extends boolean = false>(options: Options<
 
 /**
  * Update a role (description and/or permissions)
+ *
+ * What the body leaves out is kept. `permissions` replaces the whole set. Conditions compare fields with a value or with `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$all`, `$size`, `$exists`, `$regex` and `$elemMatch`; `$or`, `$and`, `$nor` and `$not` are refused.
  */
 export const update2 = <ThrowOnError extends boolean = false>(options: Options<Update2Data, ThrowOnError>): RequestResult<Update2Responses, Update2Errors, ThrowOnError> => (options.client ?? client).patch<Update2Responses, Update2Errors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -298,6 +302,8 @@ export const update2 = <ThrowOnError extends boolean = false>(options: Options<U
 
 /**
  * Replace a role's permission set
+ *
+ * The rules sent become the whole set. Conditions compare fields with a value or with `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$all`, `$size`, `$exists`, `$regex` and `$elemMatch`; `$or`, `$and`, `$nor` and `$not` are refused.
  */
 export const updatePermissions = <ThrowOnError extends boolean = false>(options: Options<UpdatePermissionsData, ThrowOnError>): RequestResult<UpdatePermissionsResponses, UpdatePermissionsErrors, ThrowOnError> => (options.client ?? client).put<UpdatePermissionsResponses, UpdatePermissionsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
