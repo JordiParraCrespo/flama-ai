@@ -56,15 +56,19 @@ export class UpdateRolePermissionsCommandHandler
       Permission.fromDefinition(permission),
     );
 
-    // Never let a full-access system role (e.g. `admin`) be stripped of its
-    // `manage all` rule — that would lock every admin out of the platform.
-    if (role.isSystem && role.hasFullAccess() && !RoleEntity.grantsFullAccess(permissions)) {
-      throw new AppError(RoleErrors.ADMIN_LOCKOUT);
-    }
-
-    role.replacePermissions(permissions);
-
-    await this.roleRepository.save(role);
+    const edited = await this.roleRepository.edit(role.id, (current) => {
+      // Never let a full-access system role (e.g. `admin`) be stripped of its
+      // `manage all` rule — that would lock every admin out of the platform.
+      if (
+        current.isSystem &&
+        current.hasFullAccess() &&
+        !RoleEntity.grantsFullAccess(permissions)
+      ) {
+        throw new AppError(RoleErrors.ADMIN_LOCKOUT);
+      }
+      current.replacePermissions(permissions);
+    });
+    if (edited.isNone()) throw new AppError(RoleErrors.NOT_FOUND);
     return role.id;
   }
 }

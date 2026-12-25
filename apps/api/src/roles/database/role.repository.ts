@@ -1,4 +1,4 @@
-import { likeContains } from '@flama/backend-core';
+import { AppError, likeContains } from '@flama/backend-core';
 import {
   type AggregateID,
   OutboxService,
@@ -8,11 +8,23 @@ import {
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { None, type Option, Some } from 'oxide.ts';
-import { DataSource, type FindOptionsWhere, ILike, In, IsNull, type Repository } from 'typeorm';
+import {
+  DataSource,
+  type FindOptionsWhere,
+  ILike,
+  In,
+  IsNull,
+  QueryFailedError,
+  type Repository,
+} from 'typeorm';
 import type { RoleEntity } from '../domain/role.entity';
+import { RoleErrors } from '../domain/role.errors';
 import { RoleMapper } from '../roles.mapper';
 import { RoleOrmEntity } from './role.orm-entity';
 import type { FindRolesParams, RoleRepositoryPort } from './role.repository.port';
+
+/** The indexes that keep names unique: among the global roles, and in one organization. */
+const NAME_CONSTRAINTS: readonly unknown[] = ['UQ_role_global_name', 'UQ_role_org_name'];
 
 /**
  * TypeORM-backed adapter for the role aggregate. Translates between the domain
@@ -33,19 +45,39 @@ export class RoleRepository implements RoleRepositoryPort {
   async insert(entity: RoleEntity | RoleEntity[]): Promise<void> {
     const entities = Array.isArray(entity) ? entity : [entity];
     const records = entities.map((e) => this.mapper.toPersistence(e));
-    await this.outbox.writeWithEvents(entities, (manager) => {
-      const repository = manager.getRepository(RoleOrmEntity);
-      // Cast around TypeORM's `QueryDeepPartialEntity` recursion, which can't
-      // represent the free-form `permissions` jsonb (Record<string, unknown>).
-      return repository.insert(records as Parameters<typeof repository.insert>[0]);
-    });
+    try {
+      await this.outbox.writeWithEvents(entities, (manager) => {
+        const repository = manager.getRepository(RoleOrmEntity);
+        // Cast around TypeORM's `QueryDeepPartialEntity` recursion, which can't
+        // represent the free-form `permissions` jsonb (Record<string, unknown>).
+        return repository.insert(records as Parameters<typeof repository.insert>[0]);
+      });
+    } catch (error) {
+      // The caller checks the name first; a create racing it is refused here.
+      if (isNameTaken(error)) throw new AppError(RoleErrors.NAME_TAKEN, { cause: error });
+      throw error;
+    }
   }
 
-  async save(entity: RoleEntity): Promise<RoleEntity> {
-    const record = await this.outbox.writeWithEvents([entity], (manager) =>
-      manager.getRepository(RoleOrmEntity).save(this.mapper.toPersistence(entity)),
-    );
-    return this.mapper.toDomain(record);
+  async edit(id: string, change: (role: RoleEntity) => void): Promise<Option<RoleEntity>> {
+    const edited = await this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(RoleOrmEntity);
+      // Not `FOR UPDATE`: the role may still be assigned while it is edited.
+      const record = await repository.findOne({
+        where: { id },
+        lock: { mode: 'for_no_key_update' },
+      });
+      if (!record) return null;
+      const role = this.mapper.toDomain(record);
+      change(role);
+      // `save` writes the columns that differ from the locked row, and no others.
+      await repository.save(this.mapper.toPersistence(role));
+      await this.outbox.stageEvents(manager, role.domainEvents);
+      return role;
+    });
+    if (!edited) return None;
+    await this.eventsStaged(edited);
+    return Some(edited);
   }
 
   async findOneById(id: string, organizationId?: string | null): Promise<Option<RoleEntity>> {
@@ -112,17 +144,36 @@ export class RoleRepository implements RoleRepositoryPort {
   }
 
   async delete(entity: RoleEntity): Promise<boolean> {
-    const result = await this.outbox.writeWithEvents([entity], (manager) =>
-      manager.getRepository(RoleOrmEntity).delete({
-        id: entity.id as AggregateID,
-      }),
-    );
-    return result.affected ? result.affected > 0 : false;
+    const deleted = await this.dataSource.transaction(async (manager) => {
+      const { affected } = await manager
+        .getRepository(RoleOrmEntity)
+        .delete({ id: entity.id as AggregateID });
+      // A deletion that lost to another one removed nothing, so it owes no event.
+      if (!affected) return false;
+      await this.outbox.stageEvents(manager, entity.domainEvents);
+      return true;
+    });
+    if (deleted) await this.eventsStaged(entity);
+    return deleted;
   }
 
   transaction<T>(handler: () => Promise<T>): Promise<T> {
     return this.dataSource.transaction(() => handler());
   }
+
+  /** What `writeWithEvents` does once the transaction that staged the events commits. */
+  private async eventsStaged(role: RoleEntity): Promise<void> {
+    if (role.domainEvents.length === 0) return;
+    role.clearEvents();
+    await this.outbox.wake();
+  }
+}
+
+function isNameTaken(error: unknown): boolean {
+  return (
+    error instanceof QueryFailedError &&
+    NAME_CONSTRAINTS.includes((error.driverError as { constraint?: unknown }).constraint)
+  );
 }
 
 function scopedWhere(

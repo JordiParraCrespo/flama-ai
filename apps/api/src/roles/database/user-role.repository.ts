@@ -71,6 +71,7 @@ export class UserRoleRepository implements UserRoleRepositoryPort {
     // not silently revoke them in another.
     const uniqueRoleIds = [...new Set(roleIds)];
     const replace = async (manager: EntityManager) => {
+      await lockAssignmentsOf(manager, userId);
       await manager.delete(UserRoleOrmEntity, {
         userId,
         organizationId: organizationId ?? IsNull(),
@@ -87,6 +88,17 @@ export class UserRoleRepository implements UserRoleRepositoryPort {
     if (joined) await replace(joined);
     else await this.userRoleRepository.manager.transaction(replace);
   }
+}
+
+/**
+ * One replacement of a person's roles at a time. A replacement deletes the
+ * rows it can see and inserts its own, so two at once would each miss the
+ * other's and leave the person holding both sets. Their `user` row is what is
+ * locked, because there may be no assignment to lock; `NO KEY` leaves other
+ * rows free to reference it meanwhile.
+ */
+async function lockAssignmentsOf(manager: EntityManager, userId: string): Promise<void> {
+  await manager.query('SELECT 1 FROM "user" WHERE "id" = $1 FOR NO KEY UPDATE', [userId]);
 }
 
 /**

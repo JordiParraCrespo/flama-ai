@@ -192,6 +192,12 @@ from the legacy `user.role` column.
 - The roles module follows the standard DDD-Hexagon layout
   (`nestjs-architecture.md`); permission editing goes through domain methods
   (`RoleEntity.replacePermissions`), never by mutating ORM records directly.
+- A role is changed inside `RoleRepositoryPort.edit(id, change)`, which applies
+  the change to the locked row; there is no `save`, because a copy loaded
+  earlier would write back a permission revoked meanwhile. A write that
+  **replaces** a person's assignments locks their `user` row first
+  (`lockAssignmentsOf`): two replacements that each delete what they see and
+  insert their own leave both sets.
 - After changing role/assignment endpoints, run `pnpm generate:api-client` and
   add a changeset.
 

@@ -53,20 +53,23 @@ export class UpdateRoleCommandHandler implements ICommandHandler<UpdateRoleComma
       role,
     );
 
-    if (command.description !== undefined) {
-      role.updateDescription(command.description);
-    }
-    if (command.permissions !== undefined) {
-      const permissions = command.permissions.map((permission) =>
-        Permission.fromDefinition(permission),
-      );
-      if (role.isSystem && role.hasFullAccess() && !RoleEntity.grantsFullAccess(permissions)) {
+    const { description } = command;
+    const permissions = command.permissions?.map((permission) =>
+      Permission.fromDefinition(permission),
+    );
+    const edited = await this.roleRepository.edit(role.id, (current) => {
+      if (description !== undefined) current.updateDescription(description);
+      if (permissions === undefined) return;
+      if (
+        current.isSystem &&
+        current.hasFullAccess() &&
+        !RoleEntity.grantsFullAccess(permissions)
+      ) {
         throw new AppError(RoleErrors.ADMIN_LOCKOUT);
       }
-      role.replacePermissions(permissions);
-    }
-
-    await this.roleRepository.save(role);
+      current.replacePermissions(permissions);
+    });
+    if (edited.isNone()) throw new AppError(RoleErrors.NOT_FOUND);
     return role.id;
   }
 }
