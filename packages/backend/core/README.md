@@ -16,7 +16,7 @@ wired into the API.
 | `ProblemDetails`, `buildProblemDetails`, `problemTypeFor` | The problem-document contract and its builders                          |
 | `ProblemDetailsDto`, `ApiProblemResponse`                 | Swagger model + decorator for documenting failures                      |
 | `ZodValidationPipe`                                       | Validates DTOs against Zod schemas (`nestjs-zod`)                       |
-| `SanitizePipe`                                            | Input sanitization pipe                                                 |
+| `SanitizePipe`                                            | Drops the characters Postgres refuses (NUL, lone surrogates); text is otherwise kept as typed, markup included |
 | `RequestContextMiddleware`                                | Opens the per-request correlation id before guards run (backend-ddd's `RequestContextService`) |
 | `resolveCorrelationId`, `CORRELATION_HEADER`              | The validated `x-correlation-id` (≤64 of `[A-Za-z0-9._:-]`) or a fresh UUID |
 | `LoggingModule`, `buildPinoHttpOptions`                   | Hardened request logging (`nestjs-pino`): no headers/query/bodies; with `file`, also JSON lines to that file for a log shipper |
