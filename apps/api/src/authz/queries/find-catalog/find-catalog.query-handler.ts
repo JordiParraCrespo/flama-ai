@@ -18,11 +18,18 @@ export class FindAuthzCatalogQueryHandler
   ) {}
 
   async execute(query: FindAuthzCatalogQuery): Promise<AuthzCatalogResponseDto> {
+    const activeOrganizationId = query.activeOrganizationId ?? null;
     const ability = await this.abilities.createForUser(
       { id: query.userId, role: query.role },
-      { activeOrganizationId: query.activeOrganizationId ?? null },
+      { activeOrganizationId },
     );
 
-    return toCatalogResponse(this.registry, ability);
+    // The context `createForUser` built the ability with, so grant containment
+    // interpolates placeholders the same way.
+    return toCatalogResponse(this.registry, ability, {
+      user: { id: query.userId, role: query.role ?? null },
+      activeOrganizationId,
+      activeTeamId: null,
+    });
   }
 }

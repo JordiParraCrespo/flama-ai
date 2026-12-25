@@ -31,12 +31,18 @@ function makeRole({
 
 describe('UpdateRolePermissionsCommandHandler', () => {
   let service: UpdateRolePermissionsCommandHandler;
-  let repo: Pick<RoleRepositoryPort, 'findOneById' | 'save'>;
+  let repo: Pick<RoleRepositoryPort, 'findOneById' | 'edit'>;
 
   beforeEach(() => {
     repo = {
       findOneById: vi.fn().mockResolvedValue(Some(makeRole())),
-      save: vi.fn().mockResolvedValue(undefined),
+      // Applies the change to the role the lookup answers, as the repository
+      // does to the row it holds.
+      edit: vi.fn(async (id, change) => {
+        const found = await repo.findOneById(id);
+        if (found.isSome()) change(found.unwrap());
+        return found;
+      }),
     };
     service = new UpdateRolePermissionsCommandHandler(
       repo as RoleRepositoryPort,
@@ -63,7 +69,7 @@ describe('UpdateRolePermissionsCommandHandler', () => {
 
     expect(id).toBe('role-1');
     expect(role.permissions).toHaveLength(2);
-    expect(repo.save).toHaveBeenCalledWith(role);
+    expect(repo.edit).toHaveBeenCalledWith('role-1', expect.any(Function));
   });
 
   it('throws NOT_FOUND when the role does not exist', async () => {
@@ -77,7 +83,7 @@ describe('UpdateRolePermissionsCommandHandler', () => {
         }),
       ),
     ).rejects.toMatchObject({ code: RoleErrors.NOT_FOUND.code });
-    expect(repo.save).not.toHaveBeenCalled();
+    expect(repo.edit).not.toHaveBeenCalled();
   });
 
   it('throws ADMIN_LOCKOUT when stripping "manage all" from a full-access system role', async () => {
@@ -96,7 +102,6 @@ describe('UpdateRolePermissionsCommandHandler', () => {
       ),
     ).rejects.toMatchObject({ code: RoleErrors.ADMIN_LOCKOUT.code });
     expect(adminRole.hasFullAccess()).toBe(true);
-    expect(repo.save).not.toHaveBeenCalled();
   });
 
   it('keeps a full-access system role editable while "manage all" is retained', async () => {
@@ -114,7 +119,7 @@ describe('UpdateRolePermissionsCommandHandler', () => {
     );
 
     expect(adminRole.permissions).toHaveLength(2);
-    expect(repo.save).toHaveBeenCalledTimes(1);
+    expect(repo.edit).toHaveBeenCalledTimes(1);
   });
 
   it('lets a non-system role drop "manage all" without triggering the lockout guard', async () => {
@@ -132,6 +137,6 @@ describe('UpdateRolePermissionsCommandHandler', () => {
     );
 
     expect(customRole.hasFullAccess()).toBe(false);
-    expect(repo.save).toHaveBeenCalledTimes(1);
+    expect(repo.edit).toHaveBeenCalledTimes(1);
   });
 });

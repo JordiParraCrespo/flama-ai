@@ -118,7 +118,9 @@ export class AbilityFactory implements AbilityPort {
         .filter(Boolean);
 
       for (const roleName of platformRoles) {
-        const found = await this.roleRepository.findOneByName(roleName);
+        // Among the global roles only: an organization's own role of the same
+        // name must not lend its permissions to a platform role.
+        const found = await this.roleRepository.findOneByName(roleName, null);
         permissions.push(
           ...(found.isSome()
             ? found.unwrap().permissions.map((permission) => permission.toDefinition())

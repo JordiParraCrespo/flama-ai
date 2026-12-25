@@ -1,12 +1,23 @@
 import { AppError } from '@flama/backend-core';
-import { defineAbilitiesFromPermissions, type PermissionDefinition } from '@flama/shared';
+import {
+  defineAbilitiesFromPermissions,
+  type PermissionDefinition,
+  SYSTEM_ROLE_PERMISSIONS,
+} from '@flama/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { AbilityFactory } from '../ability.factory';
 import { RoleGrantPolicy } from '../role-grant.policy';
 
 function policyFor(actorPermissions: PermissionDefinition[]): RoleGrantPolicy {
   const abilityFactory = {
-    createForUser: vi.fn().mockResolvedValue(defineAbilitiesFromPermissions(actorPermissions)),
+    // As `AbilityFactory` builds it: the rules interpolated for `ACTOR`.
+    createForUser: vi.fn().mockResolvedValue(
+      defineAbilitiesFromPermissions(actorPermissions, {
+        user: { id: ACTOR.id, role: null },
+        activeOrganizationId: ACTOR.activeOrganizationId,
+        activeTeamId: null,
+      }),
+    ),
   } as unknown as AbilityFactory;
   return new RoleGrantPolicy(abilityFactory);
 }
@@ -54,6 +65,27 @@ describe('RoleGrantPolicy', () => {
         { action: 'manage', subject: 'all' },
       ]),
     ).resolves.toBeUndefined();
+  });
+
+  it('names what the actor holds only more narrowly apart from what they lack', async () => {
+    const policy = policyFor(SYSTEM_ROLE_PERMISSIONS.owner);
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a condition placeholder, not a template literal
+    const conditions = { organizationId: '${activeOrganizationId}' };
+    const refused = [
+      { action: 'manage', subject: 'Member' },
+      { action: 'manage', subject: 'User' },
+    ];
+
+    await expect(
+      policy.assertGrantable(ACTOR, [
+        { action: 'read', subject: 'Member', conditions },
+        ...refused,
+      ]),
+    ).rejects.toMatchObject({
+      code: 'ROLE_005',
+      detail: 'You do not hold: manage User. You hold only narrower rules than: manage Member',
+      extensions: { ungrantable: refused },
+    });
   });
 
   it('trusts an internal caller with no actor', async () => {

@@ -5,6 +5,7 @@ import {
   canAccess,
   defineAbilitiesFor,
   defineAbilitiesFromPermissions,
+  interpolatePermissionConditions,
   KNOWN_ACTIONS,
   KNOWN_SUBJECTS,
   type PermissionDefinition,
@@ -325,5 +326,44 @@ describe('canAccess', () => {
     });
     expect(canAccess(admin, 'update', 'User', { id: 'other' })).toBe(true);
     expect(canAccess(user, 'update', 'User', { id: 'owner' })).toBe(false);
+  });
+});
+
+describe('interpolatePermissionConditions', () => {
+  const context: AbilityContext = { user: { id: 'u1' }, activeOrganizationId: 'org-A' };
+
+  it('interpolates ${activeOrganizationId} and ${user.id}', () => {
+    expect(
+      interpolatePermissionConditions(
+        { organizationId: '${activeOrganizationId}', ownerUserId: '${user.id}' },
+        context,
+      ),
+    ).toEqual({ organizationId: 'org-A', ownerUserId: 'u1' });
+  });
+
+  it('leaves literals and operators untouched', () => {
+    const conditions = { organizationId: 'org-B', status: { $ne: 'archived' }, n: 3 };
+    expect(interpolatePermissionConditions(conditions, context)).toEqual(conditions);
+  });
+
+  it('does not mutate its input', () => {
+    const conditions = { organizationId: '${activeOrganizationId}' };
+    interpolatePermissionConditions(conditions, context);
+    expect(conditions).toEqual({ organizationId: '${activeOrganizationId}' });
+  });
+
+  it('resolves an unknown placeholder to undefined', () => {
+    expect(interpolatePermissionConditions({ email: '${user.email}' }, context)).toEqual({
+      email: undefined,
+    });
+  });
+
+  it("returns undefined when an 'all' scope grant collapses the object", () => {
+    expect(
+      interpolatePermissionConditions(
+        { id: { $in: '${scope.grants.Lead}' } },
+        { scope: { grants: { Lead: 'all' } } },
+      ),
+    ).toBeUndefined();
   });
 });

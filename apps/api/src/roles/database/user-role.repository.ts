@@ -52,10 +52,11 @@ export class UserRoleRepository implements UserRoleRepositoryPort {
     // Ordered, because callers index into this. Without it Postgres answers in
     // whatever physical order the rows happen to sit in, so two users holding
     // the *same* roles came back in different orders — and the team table,
-    // which labelled a row with the first one, showed them different roles.
+    // which labelled a row with the first one, showed them different roles. The
+    // id settles a global role and an organization's own that share a name.
     const records = await this.roleRepository.find({
       where: { id: In(roleIds) },
-      order: { name: 'ASC' },
+      order: { name: 'ASC', id: 'ASC' },
     });
     return records.map((record) => this.mapper.toDomain(record));
   }
@@ -70,6 +71,7 @@ export class UserRoleRepository implements UserRoleRepositoryPort {
     // not silently revoke them in another.
     const uniqueRoleIds = [...new Set(roleIds)];
     const replace = async (manager: EntityManager) => {
+      await lockAssignmentsOf(manager, userId);
       await manager.delete(UserRoleOrmEntity, {
         userId,
         organizationId: organizationId ?? IsNull(),
@@ -86,6 +88,17 @@ export class UserRoleRepository implements UserRoleRepositoryPort {
     if (joined) await replace(joined);
     else await this.userRoleRepository.manager.transaction(replace);
   }
+}
+
+/**
+ * One replacement of a person's roles at a time. A replacement deletes the
+ * rows it can see and inserts its own, so two at once would each miss the
+ * other's and leave the person holding both sets. Their `user` row is what is
+ * locked, because there may be no assignment to lock; `NO KEY` leaves other
+ * rows free to reference it meanwhile.
+ */
+async function lockAssignmentsOf(manager: EntityManager, userId: string): Promise<void> {
+  await manager.query('SELECT 1 FROM "user" WHERE "id" = $1 FOR NO KEY UPDATE', [userId]);
 }
 
 /**

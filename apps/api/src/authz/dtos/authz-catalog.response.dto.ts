@@ -72,7 +72,7 @@ export class AuthzCatalogResponseDto {
 
   @ApiProperty({
     description:
-      'Rules the caller may put on a role. Anything outside this list is rejected, so the role builder can disable it up front.',
+      'Rules the caller may put on a role without conditions. Any other is refused unless it carries conditions the caller holds it under, so the role builder can disable it up front.',
     type: [AuthzRuleDto],
   })
   grantable!: AuthzRuleDto[];

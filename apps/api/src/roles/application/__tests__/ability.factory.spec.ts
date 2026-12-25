@@ -62,7 +62,7 @@ describe('AbilityFactory', () => {
     });
 
     expect(ability.can('delete', 'Role')).toBe(true);
-    expect(roleRepo.findOneByName).toHaveBeenCalledWith('admin');
+    expect(roleRepo.findOneByName).toHaveBeenCalledWith('admin', null);
   });
 
   it('unions the Better Auth `user.role` column with the assigned join roles', async () => {
@@ -103,8 +103,22 @@ describe('AbilityFactory', () => {
     const ability = await factory.createForUser({ id: 'user-1', role: 'user, admin' });
 
     expect(ability.can('delete', 'Role')).toBe(true);
-    expect(roleRepo.findOneByName).toHaveBeenNthCalledWith(1, 'user');
-    expect(roleRepo.findOneByName).toHaveBeenNthCalledWith(2, 'admin');
+    expect(roleRepo.findOneByName).toHaveBeenNthCalledWith(1, 'user', null);
+    expect(roleRepo.findOneByName).toHaveBeenNthCalledWith(2, 'admin', null);
+  });
+
+  it('takes nothing from an organization’s role that shares a platform role’s name', async () => {
+    vi.mocked(roleRepo.findOneByName).mockImplementation(async (_name, organizationId) =>
+      organizationId === null
+        ? None
+        : Some(
+            makeRole('support', [Permission.fromDefinition({ action: 'delete', subject: 'User' })]),
+          ),
+    );
+
+    const ability = await factory.createForUser({ id: 'user-1', role: 'support' });
+
+    expect(ability.can('delete', 'User')).toBe(false);
   });
 
   it('falls back to the seeded system-role permissions when the role is not in the DB', async () => {
