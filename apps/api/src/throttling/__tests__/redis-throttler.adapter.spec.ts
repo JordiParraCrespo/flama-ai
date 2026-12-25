@@ -66,6 +66,6 @@ describe('RedisThrottlerStorage while Redis is out', () => {
       { timeout: 4_000 },
     );
 
-    await storage.onModuleDestroy();
+    await storage.onApplicationShutdown();
   });
 });

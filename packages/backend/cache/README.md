@@ -8,7 +8,7 @@ Redis cache abstraction for the NestJS API, backed by
 - `CacheService` — abstract cache contract (the DI token consumers depend on).
 - `RedisCacheService` — the concrete `ioredis`-backed implementation. It
   creates its client on the first command rather than in its constructor,
-  and quits it on shutdown (`onModuleDestroy`), so the app boots without
+  and quits it on shutdown (`onApplicationShutdown`), so the app boots without
   Redis for `generate:openapi`.
   Every command fails within about a second while Redis is down or frozen,
   so a caller that catches and carries on does it while its request is alive.

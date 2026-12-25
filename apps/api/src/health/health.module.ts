@@ -1,5 +1,6 @@
 import { HttpMetricsModule } from '@flama/backend-core';
 import { Module } from '@nestjs/common';
+import { HttpDrainAdapter } from './infrastructure/http-drain.adapter';
 import { apiHttpMetricsOptions } from './infrastructure/http-metrics.config';
 import { RedisHealthIndicator } from './infrastructure/redis-health.adapter';
 import { HealthProbeController } from './probes/health.probe.controller';
@@ -11,6 +12,6 @@ import { ReadinessIndicator } from './probes/readiness.indicator';
   // because the route policy and the scrape that renders it do.
   imports: [HttpMetricsModule.register(apiHttpMetricsOptions)],
   controllers: [HealthProbeController, MetricsProbeController],
-  providers: [RedisHealthIndicator, ReadinessIndicator],
+  providers: [RedisHealthIndicator, ReadinessIndicator, HttpDrainAdapter],
 })
 export class HealthModule {}

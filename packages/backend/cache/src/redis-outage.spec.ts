@@ -54,13 +54,13 @@ describe('RedisCacheService while Redis is out', () => {
     expect(await elapsed(() => expect(subject.get('k')).rejects.toThrow())).toBeLessThan(3_000);
     expect(warn).toHaveBeenCalledWith(expect.objectContaining({ message: 'Redis unavailable' }));
 
-    expect(await elapsed(() => subject.onModuleDestroy())).toBeLessThan(3_000);
+    expect(await elapsed(() => subject.onApplicationShutdown())).toBeLessThan(3_000);
   }, 30_000);
 
   it('fails a read within seconds when Redis accepts and never answers', async () => {
     const subject = cache();
 
     expect(await elapsed(() => expect(subject.get('k')).rejects.toThrow())).toBeLessThan(3_000);
-    expect(await elapsed(() => subject.onModuleDestroy())).toBeLessThan(3_000);
+    expect(await elapsed(() => subject.onApplicationShutdown())).toBeLessThan(3_000);
   }, 30_000);
 });

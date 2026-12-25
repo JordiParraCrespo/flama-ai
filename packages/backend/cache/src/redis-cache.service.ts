@@ -1,4 +1,4 @@
-import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { CacheService } from './cache.service';
@@ -30,7 +30,7 @@ export interface RedisCacheOptions {
 }
 
 @Injectable()
-export class RedisCacheService extends CacheService implements OnModuleDestroy {
+export class RedisCacheService extends CacheService implements OnApplicationShutdown {
   private readonly logger = new Logger(RedisCacheService.name);
   /** Built by the first command, so constructing the driver opens nothing. */
   private client?: Redis;
@@ -75,7 +75,8 @@ export class RedisCacheService extends CacheService implements OnModuleDestroy {
     return client;
   }
 
-  async onModuleDestroy(): Promise<void> {
+  /** Not `onModuleDestroy`: a request still being answered needs it until the HTTP server closed. */
+  async onApplicationShutdown(): Promise<void> {
     const client = this.client;
     if (!client) return;
     await client.quit().catch(() => client.disconnect());
