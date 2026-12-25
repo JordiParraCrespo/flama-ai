@@ -369,6 +369,7 @@ pnpm check              # Biome lint + format
 pnpm ci:local           # The CI suite, locally, over what this branch affects — run before pushing
 pnpm arch               # Architecture boundaries (dependency-cruiser): API, backend packages and frontend
 pnpm typecheck          # The specs a build leaves out: the API's, and the web kit and React hooks sources
+pnpm check:openapi      # Regenerates openapi.json and the API client; fails if they were stale
 pnpm check:structure    # Frontend layout contract: feature names, kinds, route cap, docs
 pnpm check:compiler     # React Compiler bailouts per app; fails on a file outside its baseline
 pnpm check:duplication  # Copied code under its budget (scripts/duplication-budget.json)

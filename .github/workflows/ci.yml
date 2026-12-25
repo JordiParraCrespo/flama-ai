@@ -151,6 +151,16 @@ jobs:
       - name: Typecheck
         run: |
           [[ "$AFFECTED_PACKAGES" == '[]' ]] || pnpm turbo run typecheck $AFFECTED_FILTERS
+      # The OpenAPI document and the client generated from it are committed, so
+      # a route or DTO change that forgot to regenerate them ships a client for
+      # the old API. The pattern matches the API and the generated client, whose
+      # names share the prefix, so a hand edit to the client is caught too.
+      - name: Generated API files
+        run: |
+          if [[ "$AFFECTED_PACKAGES" == *'"@flama/api'* ]]; then
+            pnpm turbo run build --filter='@flama/api^...'
+            pnpm check:openapi
+          fi
       - name: Unit tests
         run: |
           [[ "$AFFECTED_PACKAGES" == '[]' ]] || pnpm turbo run test $AFFECTED_FILTERS
