@@ -1,6 +1,12 @@
 import { ConflictException, NotFoundException } from '@flama/backend-ddd';
 import type { ArgumentsHost } from '@nestjs/common';
-import { BadRequestException, ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
 import { ZodValidationException } from 'nestjs-zod';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -20,7 +26,7 @@ const USER_NOT_FOUND: ErrorDefinition = {
 };
 
 /** Captures what the filter wrote, the way express would receive it. */
-function capture() {
+function capture(originalUrl = '/api/v1/users/42') {
   const json = vi.fn();
   const contentType = vi.fn().mockReturnValue({ json });
   const status = vi.fn().mockReturnValue({ contentType });
@@ -29,7 +35,7 @@ function capture() {
   const host = {
     switchToHttp: () => ({
       getResponse: () => response,
-      getRequest: () => ({ originalUrl: '/api/v1/users/42' }),
+      getRequest: () => ({ originalUrl }),
     }),
   } as unknown as ArgumentsHost;
 
@@ -267,6 +273,61 @@ describe('AllExceptionsFilter', () => {
       title: 'This integration is not configured on this server',
       code: 'EXAMPLE_001',
     });
+  });
+
+  // Access lines drop the query string because it carries tokens (a password
+  // reset, an OAuth callback); the error line named the whole URL.
+  it('logs a server failure without the query string of its request', () => {
+    const { host } = capture('/api/v1/exports?token=s3cret');
+    const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+
+    new AllExceptionsFilter().catch(new Error('boom'), host);
+
+    expect(error).toHaveBeenCalledOnce();
+    expect(error).toHaveBeenCalledWith(
+      '500 on /api/v1/exports',
+      expect.stringContaining('Error: boom'),
+    );
+    error.mockRestore();
+  });
+
+  // The client gets the wrapper's title and nothing else, so a cause that is
+  // not logged is lost.
+  it('logs what a wrapped failure was caused by', () => {
+    const { host } = capture();
+    const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const vendorDown = { code: 'VENDOR_001', message: 'The vendor is down', httpStatus: 503 };
+
+    new AllExceptionsFilter().catch(
+      new AppError(vendorDown, { cause: new Error('socket closed') }),
+      host,
+    );
+
+    expect(error).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.stringContaining('Caused by: Error: socket closed'),
+    );
+    error.mockRestore();
+  });
+
+  // Writing a document then throws, and Nest hands that throw back to the
+  // filter: one failure was logged twice.
+  it('cuts off a response already under way instead of throwing over it', () => {
+    const { host, response, status } = capture();
+    const underWay = Object.assign(response, {
+      headersSent: true,
+      statusCode: 200,
+      destroy: vi.fn(),
+    });
+    const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+
+    new AllExceptionsFilter().catch(new Error('source lost'), host);
+
+    expect(error).toHaveBeenCalledOnce();
+    error.mockRestore();
+    expect(underWay.destroy).toHaveBeenCalledOnce();
+    expect(underWay.statusCode).toBe(500);
+    expect(status).not.toHaveBeenCalled();
   });
 
   it('points type URIs at the configured error reference', () => {

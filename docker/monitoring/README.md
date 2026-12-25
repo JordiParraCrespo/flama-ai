@@ -77,8 +77,11 @@ Each line is labelled `app` (the file's name) and `level` (`info`, `warn`,
 class that logged) are structured metadata, filterable without being labels.
 
 A request's line takes its level from how it ended: `info` for a success,
-`warn` for a refused request (4xx), `error` for a failure (5xx), so
-`level="warn"` is every refusal. When the API answered with a problem
+`warn` for a refused request (4xx), so `level="warn"` is every refusal. A
+failure (5xx) is one `error` line: the exception filter's, with the stack and
+its causes, and the request's own line is then an `info` with the 5xx status.
+Only a 5xx nothing else logged (a Better Auth route, a failing probe) is an
+`error` on the request's own line. When the API answered with a problem
 document, the line carries its `errorCode` (`USER_001`), which tells a
 missing route (no code) from a missing row. A successful `/health` or
 `/ready` is not logged, since probes call them every few seconds; a failing

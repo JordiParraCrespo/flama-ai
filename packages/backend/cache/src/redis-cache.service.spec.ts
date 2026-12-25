@@ -12,6 +12,7 @@ vi.mock('ioredis', () => ({
       RedisCtor(options);
     }
     get = get;
+    on = vi.fn();
     quit = quit;
     disconnect = disconnect;
   },
@@ -63,7 +64,7 @@ describe('RedisCacheService', () => {
   it('closes nothing on shutdown when no command ran', async () => {
     const cache = new RedisCacheService(config({}));
 
-    await cache.onModuleDestroy();
+    await cache.onApplicationShutdown();
 
     expect(quit).not.toHaveBeenCalled();
     expect(disconnect).not.toHaveBeenCalled();
@@ -74,7 +75,7 @@ describe('RedisCacheService', () => {
     await cache.get('k');
     quit.mockRejectedValueOnce(new Error('Connection is closed.'));
 
-    await cache.onModuleDestroy();
+    await cache.onApplicationShutdown();
 
     expect(quit).toHaveBeenCalledOnce();
     expect(disconnect).toHaveBeenCalledOnce();

@@ -169,7 +169,10 @@ All API endpoints need `@ApiOperation`, `@ApiResponse`, and `@ApiTags` decorator
 ## Validation
 
 - Request DTOs use Zod schemas from `packages/shared`
-- All user input is sanitized via `SanitizePipe` (strips HTML) and validated via `ZodValidationPipe`
+- The global pipes run on every body, query and route parameter: `SanitizePipe`
+  drops the characters Postgres refuses (NUL, a lone surrogate half), then
+  `ZodValidationPipe` validates. Text arrives as typed, markup included, so
+  escape it wherever it is written into HTML
 
 ## Lists
 

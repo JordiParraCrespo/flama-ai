@@ -52,6 +52,8 @@ export class OutboxRelay {
   private tail: Promise<number> = Promise.resolve(0);
   /** True only while `await this.publisher(message)` is pending. */
   private delivering = false;
+  /** Set by `stop()`: the batch being delivered is the last. */
+  private stopped = false;
 
   constructor(
     private readonly outbox: OutboxService,
@@ -61,6 +63,7 @@ export class OutboxRelay {
 
   start(): void {
     if (this.timer) return;
+    this.stopped = false;
     this.outbox.registerDrainer(() => this.drainOnce());
     this.timer = setInterval(
       () => void this.drainOnce(),
@@ -70,8 +73,13 @@ export class OutboxRelay {
     this.timer.unref?.();
   }
 
-  /** Stop polling and wait for any in-flight drain to settle. */
+  /**
+   * Stop polling and wait for the batch being delivered, and only that one: a
+   * process told to stop has seconds, and the rest of the backlog is any other
+   * relay's to claim. Until `start()`, a requested drain delivers nothing.
+   */
   async stop(): Promise<void> {
+    this.stopped = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
     this.outbox.registerDrainer(undefined);
@@ -96,7 +104,7 @@ export class OutboxRelay {
   private async drainBatches(): Promise<number> {
     const batchSize = this.options.batchSize ?? DEFAULT_BATCH_SIZE;
     let delivered = 0;
-    for (;;) {
+    while (!this.stopped) {
       let batch: OutboxMessageRecord[];
       try {
         batch = await this.outbox.claim(this.options.owner, {
@@ -143,5 +151,6 @@ export class OutboxRelay {
       }
       if (batch.length < batchSize) return delivered;
     }
+    return delivered;
   }
 }
