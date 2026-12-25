@@ -36,3 +36,19 @@ describe('RoleRepository.findRoles search', () => {
     expect(operands.every(([, , value]) => value === '%a\\_b\\%%')).toBe(true);
   });
 });
+
+describe('RoleRepository.findRoles order', () => {
+  it('ends on the id, so pages neither repeat nor skip roles that share a name', async () => {
+    // A global `owner` and an organization's own tie on the name, and Postgres
+    // returns a tie in whatever order it likes, on each page anew.
+    const { repository, findAndCount } = repositoryWith();
+
+    await repository.findRoles({ page: 2, limit: 1, organizationId: 'org-1' });
+
+    const [{ order }] = findAndCount.mock.calls[0] as [{ order: Record<string, string> }];
+    expect(Object.entries(order)).toEqual([
+      ['name', 'ASC'],
+      ['id', 'ASC'],
+    ]);
+  });
+});

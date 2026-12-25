@@ -97,7 +97,10 @@ export class RoleRepository implements RoleRepositoryPort {
       where: searchWhere(search, organizationId),
       skip,
       take: limit,
-      order: { name: 'ASC' },
+      // Names are unique per scope only, so a list holds ties (a global role
+      // beside an organization's own of that name); the id keeps the pages from
+      // repeating one and skipping the other.
+      order: { name: 'ASC', id: 'ASC' },
     });
 
     return new Paginated({

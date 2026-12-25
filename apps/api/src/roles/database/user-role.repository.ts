@@ -52,10 +52,11 @@ export class UserRoleRepository implements UserRoleRepositoryPort {
     // Ordered, because callers index into this. Without it Postgres answers in
     // whatever physical order the rows happen to sit in, so two users holding
     // the *same* roles came back in different orders — and the team table,
-    // which labelled a row with the first one, showed them different roles.
+    // which labelled a row with the first one, showed them different roles. The
+    // id settles a global role and an organization's own that share a name.
     const records = await this.roleRepository.find({
       where: { id: In(roleIds) },
-      order: { name: 'ASC' },
+      order: { name: 'ASC', id: 'ASC' },
     });
     return records.map((record) => this.mapper.toDomain(record));
   }
