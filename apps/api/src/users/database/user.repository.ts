@@ -1,10 +1,5 @@
 import { likeContains } from '@flama/backend-core';
-import {
-  type AggregateID,
-  OutboxService,
-  Paginated,
-  type PaginatedQueryParams,
-} from '@flama/backend-ddd';
+import { OutboxService, Paginated, type PaginatedQueryParams } from '@flama/backend-ddd';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { None, type Option, Some } from 'oxide.ts';
@@ -38,13 +33,25 @@ export class UserRepository implements UserRepositoryPort {
     );
   }
 
-  async save(entity: UserEntity): Promise<UserEntity> {
-    // Only profile columns are written (see UserMapper.toPersistence); `name`
-    // and `image` stay under Better Auth's control.
-    const record = await this.outbox.writeWithEvents([entity], (manager) =>
-      manager.getRepository(UserOrmEntity).save(this.mapper.toPersistence(entity)),
-    );
-    return this.mapper.toDomain(record);
+  async edit(id: string, change: (user: UserEntity) => void): Promise<Option<UserEntity>> {
+    const user = await this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(UserOrmEntity);
+      // Not `FOR UPDATE`: rows that reference the account may still be inserted.
+      const record = await repository.findOne({
+        where: { id },
+        lock: { mode: 'for_no_key_update' },
+      });
+      if (!record) return null;
+      const account = this.mapper.toDomain(record);
+      change(account);
+      // `save` writes the columns that differ from the locked row, and no others.
+      await repository.save(this.mapper.toPersistence(account));
+      await this.outbox.stageEvents(manager, account.domainEvents);
+      return account;
+    });
+    if (!user) return None;
+    await this.deliverEventsOf(user);
+    return Some(user);
   }
 
   async findOneById(id: string): Promise<Option<UserEntity>> {
@@ -111,16 +118,29 @@ export class UserRepository implements UserRepositoryPort {
     });
   }
 
+  /**
+   * Deletes the row and answers whether this call removed it. The events are
+   * staged only then: a deletion that lost to another one owes none.
+   */
   async delete(entity: UserEntity): Promise<boolean> {
-    const result = await this.outbox.writeWithEvents([entity], (manager) =>
-      manager.getRepository(UserOrmEntity).delete({
-        id: entity.id as AggregateID,
-      }),
-    );
-    return result.affected ? result.affected > 0 : false;
+    const deleted = await this.dataSource.transaction(async (manager) => {
+      const { affected } = await manager.getRepository(UserOrmEntity).delete({ id: entity.id });
+      if (!affected) return false;
+      await this.outbox.stageEvents(manager, entity.domainEvents);
+      return true;
+    });
+    if (deleted) await this.deliverEventsOf(entity);
+    return deleted;
   }
 
   transaction<T>(handler: () => Promise<T>): Promise<T> {
     return this.dataSource.transaction(() => handler());
+  }
+
+  /** After the commit that staged them: the outbox has the events now, so wake its relay. */
+  private async deliverEventsOf(entity: UserEntity): Promise<void> {
+    if (entity.domainEvents.length === 0) return;
+    entity.clearEvents();
+    await this.outbox.wake();
   }
 }

@@ -28,7 +28,7 @@ function makeUser(avatarUrl: string | null): UserEntity {
 }
 
 describe('DeleteAvatarCommandHandler', () => {
-  let repo: Pick<UserRepositoryPort, 'findOneById' | 'save'>;
+  let repo: Pick<UserRepositoryPort, 'edit'>;
   let avatars: { remove: ReturnType<typeof vi.fn> };
   let service: DeleteAvatarCommandHandler;
   let user: UserEntity;
@@ -36,8 +36,10 @@ describe('DeleteAvatarCommandHandler', () => {
   beforeEach(() => {
     user = makeUser('avatars/user-uuid.png');
     repo = {
-      findOneById: vi.fn().mockResolvedValue(Some(user)),
-      save: vi.fn().mockImplementation(async (entity) => entity),
+      edit: vi.fn().mockImplementation(async (_id, change) => {
+        change(user);
+        return Some(user);
+      }),
     };
     avatars = { remove: vi.fn().mockResolvedValue(undefined) };
     service = new DeleteAvatarCommandHandler(
@@ -56,9 +58,10 @@ describe('DeleteAvatarCommandHandler', () => {
   it('saves the profile before removing the object', async () => {
     // The other order can leave a profile pointing at a file that is gone.
     const order: string[] = [];
-    repo.save = vi.fn().mockImplementation(async (entity) => {
+    repo.edit = vi.fn().mockImplementation(async (_id, change) => {
+      change(user);
       order.push('save');
-      return entity;
+      return Some(user);
     });
     avatars.remove.mockImplementation(async () => {
       order.push('remove');
@@ -72,7 +75,6 @@ describe('DeleteAvatarCommandHandler', () => {
   it('succeeds when there is no avatar to clear', async () => {
     // The caller asked for a state, not for an event.
     user = makeUser(null);
-    repo.findOneById = vi.fn().mockResolvedValue(Some(user));
 
     await expect(service.execute(new DeleteAvatarCommand({ userId: 'user-uuid' }))).resolves.toBe(
       'user-uuid',
@@ -81,7 +83,7 @@ describe('DeleteAvatarCommandHandler', () => {
   });
 
   it('reports a missing profile', async () => {
-    repo.findOneById = vi.fn().mockResolvedValue(None);
+    repo.edit = vi.fn().mockResolvedValue(None);
 
     const error = await service
       .execute(new DeleteAvatarCommand({ userId: 'ghost' }))

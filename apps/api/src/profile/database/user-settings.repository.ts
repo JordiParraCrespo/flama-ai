@@ -35,11 +35,15 @@ export class UserSettingsRepository implements UserSettingsRepositoryPort {
   /**
    * Upsert: the primary key is the user's id, so this both creates the row on a
    * first save and updates it thereafter. That is what lets the read side hand
-   * out unsaved defaults without the write side caring.
+   * out unsaved defaults without the write side caring. One statement, so of
+   * two first saves at once the later replaces the earlier: `Repository.save`
+   * would look for the row, find none twice, and fail the second insert.
    */
   async save(entity: UserSettingsEntity): Promise<UserSettingsEntity> {
-    const record = await this.outbox.writeWithEvents([entity], (manager) =>
-      manager.getRepository(UserSettingsOrmEntity).save(this.mapper.toPersistence(entity)),
+    const record = this.mapper.toPersistence(entity);
+    // The upsert reads the row's timestamps back into `record`.
+    await this.outbox.writeWithEvents([entity], (manager) =>
+      manager.getRepository(UserSettingsOrmEntity).upsert(record, ['userId']),
     );
     return this.mapper.toDomain(record);
   }
