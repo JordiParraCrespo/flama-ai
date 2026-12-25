@@ -1,13 +1,19 @@
 import { EmailService } from '@flama/backend-email';
 import { I18nService, type LocalizedFormatter } from '@flama/backend-i18n';
 import { QUEUE_NAMES } from '@flama/shared';
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
 import type { LocaleResolverPort } from '../../profile/application/locale-resolver.port';
 import { LOCALE_RESOLVER } from '../../profile/profile.di-tokens';
 import { EmailJobMapper, type EmailLocaleTarget } from '../email-job.mapper';
 
+/**
+ * Sends the queued transactional mail. A job it cannot send fails, so it is
+ * kept with its reason instead of passing for sent, and takes the queue's
+ * ordinary retries: during a rollout a newer replica may know a job name this
+ * one does not.
+ */
 @Processor(QUEUE_NAMES.EMAIL)
 export class EmailProcessor extends WorkerHost {
   private readonly logger = new Logger(EmailProcessor.name);
@@ -57,8 +63,20 @@ export class EmailProcessor extends WorkerHost {
         break;
       }
       default:
-        this.logger.warn(`Unknown email job: ${job.name}`);
+        throw new Error(`Unknown email job: ${job.name}`);
     }
+  }
+
+  /**
+   * Says once, when the retries are spent, that an email was never sent. The
+   * reason stays on the job: a provider's words may quote the address.
+   */
+  @OnWorkerEvent('failed')
+  onFailed(job: Job | undefined): void {
+    if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return;
+    this.logger.error(
+      `Email job ${job.id} (${job.name}) was not sent after ${job.attemptsMade} attempts`,
+    );
   }
 
   /**

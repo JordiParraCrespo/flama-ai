@@ -16,7 +16,7 @@
 | Resource registry (`defineResource`, `ResourceRegistry`) | `packages/backend/authz/src/registry/` |
 | `AccessScope`, `ScopeResolverPort`, the default resolver | `packages/backend/authz/src/scope/`, `apps/api/src/authz/application/scope.resolver.ts` |
 | SQL predicate generation + `ScopedRepositoryBase` | `packages/backend/authz/src/scope/` |
-| `${scope.*}` placeholders, deny precedence | `packages/shared/src/permissions/index.ts` |
+| `${scope.*}` placeholders (refused in a stored role until `AbilityFactory` passes a `scope`), deny precedence | `packages/shared/src/permissions/` |
 | Fail-closed `PoliciesGuard`, `@NoPolicy`, coverage test | `apps/api/src/auth/guards/`, `apps/api/src/__tests__/` |
 | Org-scoped roles + `X-Active-Organization` validation | `apps/api/src/migrations/1781400000000-AddOrgScopedRoles.ts`, `apps/api/src/authz/application/` |
 | Generic `access_grant` table | `apps/api/src/migrations/1781500000000-AddAccessGrants.ts` |
@@ -709,22 +709,10 @@ An actor may only place a rule on a role if their own ability already satisfies
 it. This is the direct analogue of `grantableScopes` in
 `packages/shared/src/scopes/scope.ts:161`, which already protects token minting.
 
-```ts
-export function ungrantablePermissions(
-  actorAbility: AppAbility,
-  requested: readonly PermissionDefinition[],
-): PermissionDefinition[] {
-  return requested.filter((p) => {
-    // A deny is always grantable — narrowing your own reach is safe.
-    if (p.inverted) return false;
-    // Field-level: the actor must hold the action on every field named.
-    if (p.fields?.length) {
-      return !p.fields.every((f) => actorAbility.can(p.action, p.subject, f));
-    }
-    return !actorAbility.can(p.action, p.subject);
-  });
-}
-```
+A rule held under conditions satisfies the same rule under the same or narrower
+conditions, never the unconditioned one. The check is `ungrantablePermissions` in
+`packages/backend/authz/src/grants/can-grant.ts`, which compares both sides with
+their placeholders interpolated in the actor's context.
 
 Applied in all four role-mutating use cases: `CreateRoleService`,
 `UpdateRoleService`, `UpdateRolePermissionsService`, `AssignUserRolesService`

@@ -549,6 +549,8 @@ export const findAll2InfiniteOptions = (options?: Options<FindAll2Data>) => {
 
 /**
  * Create role
+ *
+ * Created in the active organization; with none, a platform admin (`manage all`) creates a global role. Conditions compare fields with a value or with `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$all`, `$size`, `$exists`, `$regex` and `$elemMatch`; `$or`, `$and`, `$nor` and `$not` are refused.
  */
 export const create2Mutation = (options?: Partial<Options<Create2Data>>): UseMutationOptions<Create2Response, Create2Error, Options<Create2Data>> => {
     const mutationOptions: UseMutationOptions<Create2Response, Create2Error, Options<Create2Data>> = {
@@ -601,6 +603,8 @@ export const findOne2Options = (options: Options<FindOne2Data>) => queryOptions<
 
 /**
  * Update a role (description and/or permissions)
+ *
+ * What the body leaves out is kept. `permissions` replaces the whole set. Conditions compare fields with a value or with `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$all`, `$size`, `$exists`, `$regex` and `$elemMatch`; `$or`, `$and`, `$nor` and `$not` are refused.
  */
 export const update2Mutation = (options?: Partial<Options<Update2Data>>): UseMutationOptions<Update2Response, Update2Error, Options<Update2Data>> => {
     const mutationOptions: UseMutationOptions<Update2Response, Update2Error, Options<Update2Data>> = {
@@ -618,6 +622,8 @@ export const update2Mutation = (options?: Partial<Options<Update2Data>>): UseMut
 
 /**
  * Replace a role's permission set
+ *
+ * The rules sent become the whole set. Conditions compare fields with a value or with `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$all`, `$size`, `$exists`, `$regex` and `$elemMatch`; `$or`, `$and`, `$nor` and `$not` are refused.
  */
 export const updatePermissionsMutation = (options?: Partial<Options<UpdatePermissionsData>>): UseMutationOptions<UpdatePermissionsResponse, UpdatePermissionsError, Options<UpdatePermissionsData>> => {
     const mutationOptions: UseMutationOptions<UpdatePermissionsResponse, UpdatePermissionsError, Options<UpdatePermissionsData>> = {

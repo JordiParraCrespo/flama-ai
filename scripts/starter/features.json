@@ -97,6 +97,7 @@
         "apps/api/test/access-grants.integration.spec.ts",
         "apps/api/test/closed-auth-paths.integration.spec.ts",
         "apps/api/test/organization-access.integration.spec.ts",
+        "apps/api/test/role-grants.integration.spec.ts",
         "apps/mobile/app/onboarding.tsx",
         "apps/mobile/features/organizations",
         "apps/web/src/features/organizations",

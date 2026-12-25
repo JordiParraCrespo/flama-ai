@@ -28,17 +28,21 @@ function makeUser(): UserEntity {
 
 describe('UpdateUserCommandHandler', () => {
   let service: UpdateUserCommandHandler;
-  let repo: Pick<UserRepositoryPort, 'findOneById' | 'save'>;
+  let repo: Pick<UserRepositoryPort, 'edit'>;
+  let user: UserEntity;
 
   beforeEach(() => {
+    user = makeUser();
     repo = {
-      findOneById: vi.fn().mockResolvedValue(Some(makeUser())),
-      save: vi.fn().mockImplementation((user: UserEntity) => Promise.resolve(user)),
+      edit: vi.fn().mockImplementation(async (_id, change) => {
+        change(user);
+        return Some(user);
+      }),
     };
     service = new UpdateUserCommandHandler(repo as UserRepositoryPort);
   });
 
-  it('applies the profile update through the aggregate and persists it', async () => {
+  it('applies the profile update through the aggregate, inside the edit', async () => {
     const id = await service.execute(
       new UpdateUserCommand({
         userId: 'user-uuid',
@@ -48,16 +52,15 @@ describe('UpdateUserCommandHandler', () => {
     );
 
     expect(id).toBe('user-uuid');
-    expect(repo.save).toHaveBeenCalledTimes(1);
-    const saved = vi.mocked(repo.save).mock.calls[0][0] as UserEntity;
-    expect(saved.firstName).toBe('Updated');
-    expect(saved.isActive).toBe(false);
+    expect(repo.edit).toHaveBeenCalledExactlyOnceWith('user-uuid', expect.any(Function));
+    expect(user.firstName).toBe('Updated');
+    expect(user.isActive).toBe(false);
     // Unchanged fields are preserved.
-    expect(saved.lastName).toBe('User');
+    expect(user.lastName).toBe('User');
   });
 
   it('throws NOT_FOUND when the user does not exist', async () => {
-    vi.mocked(repo.findOneById).mockResolvedValue(None);
+    vi.mocked(repo.edit).mockResolvedValue(None);
 
     await expect(
       service.execute(new UpdateUserCommand({ userId: 'bad-uuid', firstName: 'X' })),

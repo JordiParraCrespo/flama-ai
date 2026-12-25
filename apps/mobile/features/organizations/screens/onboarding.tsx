@@ -1,3 +1,5 @@
+import { Button } from '@flama/design-system-mobile/button';
+import { Text } from '@flama/design-system-mobile/text';
 import { toCreateOrganizationDto } from '@flama/frontend-consumer';
 import {
   useAcceptInvitation,
@@ -53,6 +55,23 @@ export function OnboardingScreen() {
       <AuthSubtitle>{t('onboarding.description')}</AuthSubtitle>
 
       {error ? <AuthFormError>{resolveError(error).message}</AuthFormError> : null}
+
+      {invitations.error ? (
+        <View className="gap-3">
+          <AuthFormError>
+            {resolveError(invitations.error, t('onboarding.invitation.loadFailed')).message}
+          </AuthFormError>
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-start"
+            disabled={invitations.isFetching}
+            onPress={() => void invitations.refetch()}
+          >
+            <Text>{t('common.retry')}</Text>
+          </Button>
+        </View>
+      ) : null}
 
       {pending.length > 0 ? (
         <>

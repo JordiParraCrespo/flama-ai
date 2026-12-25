@@ -1,6 +1,7 @@
 import { QUEUE_NAMES } from '@flama/shared';
 import { Logger } from '@nestjs/common';
 import { Queue } from 'bullmq';
+import { EMAIL_JOB_OPTIONS } from '../../config/queue-options.config';
 
 /**
  * Standalone BullMQ queue used by the Better Auth instance to enqueue
@@ -17,6 +18,7 @@ export const emailQueue = new Queue(QUEUE_NAMES.EMAIL, {
     port: Number.parseInt(process.env.REDIS_PORT ?? '6379', 10),
     password: process.env.REDIS_PASSWORD || undefined,
   },
+  defaultJobOptions: EMAIL_JOB_OPTIONS,
 });
 
 // A BullMQ queue is an EventEmitter, so an `error` from its Redis connection —

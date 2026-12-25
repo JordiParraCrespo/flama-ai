@@ -44,8 +44,18 @@ export class UpdateRolePermissionsHttpController {
   @Version('1')
   @CheckPolicies({ action: 'update', subject: 'Role' })
   @RequireScopes('roles:write')
-  @ApiOperation({ summary: "Replace a role's permission set" })
+  @ApiOperation({
+    summary: "Replace a role's permission set",
+    description:
+      'The rules sent become the whole set. Conditions compare fields with a value or with `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$all`, `$size`, `$exists`, `$regex` and `$elemMatch`; `$or`, `$and`, `$nor` and `$not` are refused.',
+  })
   @ApiResponse({ status: 200, type: RoleResponseDto })
+  @ApiProblemResponse({
+    status: 400,
+    description:
+      'A rule is malformed, or its conditions use something the permission engine ignores',
+    code: 'VALIDATION_FAILED',
+  })
   @ApiProblemResponse({ status: 404, description: 'Role not found', code: 'ROLE_001' })
   async updatePermissions(
     @Param('id', ParseUUIDPipe) id: string,

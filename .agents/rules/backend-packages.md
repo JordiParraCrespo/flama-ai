@@ -60,6 +60,10 @@ and `arch` script). A package:
   devDependency at runtime (a type-only import may name one);
 - imports nothing from `apps/*` or `packages/frontend/*`, and has no import
   cycle;
+- ships no test code: production code never imports a spec or a `__tests__`
+  file. A helper other packages' tests use lives in a `testing/` folder and is
+  exported (`backend-authz`'s `expectAbility`), so it is production code like
+  the rest;
 - `ddd` imports no workspace package at all: it is the bottom of the stack.
 
 ## A driver's lifecycle
@@ -78,15 +82,17 @@ goes through the same steps, and each step does only its own work:
    (`this.client ??= new Client(…)`), or one `onModuleInit` /
    `onApplicationBootstrap` fills when the app should not start without it.
    `NestFactory.create` alone (what `generate:openapi` runs) calls neither.
-4. **Tear down what was opened.** `onModuleDestroy` /
-   `beforeApplicationShutdown` closes the field if it was filled and returns
-   if it was not. `RedisCacheService` is the example.
+4. **Tear down what was opened.** `onApplicationShutdown` closes the field if
+   it was filled and returns if it was not. `RedisCacheService` is the
+   example. Not `onModuleDestroy` or `beforeApplicationShutdown`: on a stop
+   both run while requests are still being answered (`HttpDrainAdapter` in
+   `apps/api`), and a request needs the driver until the last one is.
 
 The compiler holds the shape: a driver `extends` its abstract service, so a
 missing method fails the build, and the app's driver map is declared
 `satisfies EmailDrivers` / `StorageDrivers`, so a driver whose constructor
 does not take the `ConfigService` does too. A lifecycle hook is declared with
-`implements OnModuleDestroy` (or the hook it uses), so a misspelled method is
+`implements OnApplicationShutdown` (or the hook it uses), so a misspelled method is
 an error rather than a hook Nest never calls.
 
 ## No driver library in the public API
@@ -113,7 +119,7 @@ compile. Adding to `ALLOWED` is a decision for review, in its own diff.
 
 ## Shared config dependency
 
-All backend packages depend on `@flama/tsconfig` for TypeScript config. Reference it via workspace protocol: `"@flama/tsconfig": "workspace:*"`.
+All backend packages depend on `@flama/tsconfig` for TypeScript config. Reference it via workspace protocol: `"@flama/tsconfig": "workspace:^"`.
 
 ## Deliberate exception: `@flama/auth` ships TypeScript sources
 

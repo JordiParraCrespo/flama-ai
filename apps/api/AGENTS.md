@@ -101,6 +101,7 @@ anywhere else.
 ```bash
 pnpm --filter @flama/api dev                # watch mode
 pnpm --filter @flama/api arch               # dependency-cruiser boundary check
+pnpm --filter @flama/api typecheck          # the source and every spec
 pnpm --filter @flama/api test               # unit tests
 pnpm --filter @flama/api test:integration   # needs Docker (Postgres + Redis)
 pnpm migration:new <PascalName>                   # start a migration: src/migrations/<now>-<Name>.ts

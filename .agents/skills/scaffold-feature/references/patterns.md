@@ -174,7 +174,7 @@ short list known at build time.
 
 | Web | Mobile |
 | --- | --- |
-| `register()` | a `Controller` per field + `FormField`, passing `field.onBlur` |
+| `register()`, or a `Controller` in an edit form | a `Controller` per field + `FormField`, passing `field.onBlur` |
 | `PageHead` | the Stack header title (`t()`), or `AuthTitle` in auth-style screens |
 | `DataTable` | `LegendList` (design system) in a section; `EmptyState` and `Skeleton` for the empty and loading states |
 | `ConfirmDialog` | a confirm sheet on the design system's `BottomSheetModal` (its provider is mounted by `MobileRoot`). Not `AlertDialog`: `apps/mobile` mounts no `@rn-primitives` portal host and does not depend on its alert-dialog package, so it would never appear |

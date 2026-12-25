@@ -16,7 +16,7 @@ describe('AccessGrantRepository (integration)', () => {
   let dataSource: DataSource;
   let grants: AccessGrantRepository;
   const statements: string[] = [];
-  const parametersOf = new Map<string, unknown[]>();
+  const parametersOf = new Map<string, Parameters<Logger['logQuery']>[1]>();
 
   const ids = {
     organization: randomUUID(),
@@ -32,7 +32,7 @@ describe('AccessGrantRepository (integration)', () => {
   const logger: Logger = {
     logQuery: (query, parameters) => {
       statements.push(query);
-      parametersOf.set(query, parameters ?? []);
+      parametersOf.set(query, parameters);
     },
     logQueryError: () => {},
     logQuerySlow: () => {},

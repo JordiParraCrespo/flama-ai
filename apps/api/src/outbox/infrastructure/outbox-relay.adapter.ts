@@ -3,10 +3,10 @@ import { type OutboxMessageRecord, OutboxRelay, OutboxService } from '@flama/bac
 import { QUEUE_NAMES } from '@flama/shared';
 import { InjectQueue } from '@nestjs/bullmq';
 import {
+  type BeforeApplicationShutdown,
   Injectable,
   Logger,
   type OnApplicationBootstrap,
-  type OnApplicationShutdown,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Queue } from 'bullmq';
@@ -24,7 +24,7 @@ import type { Queue } from 'bullmq';
  * commit and delivery — the case the outbox exists for.
  */
 @Injectable()
-export class OutboxRelayService implements OnApplicationBootstrap, OnApplicationShutdown {
+export class OutboxRelayService implements OnApplicationBootstrap, BeforeApplicationShutdown {
   private readonly logger = new Logger(OutboxRelayService.name);
   private readonly relay: OutboxRelay;
   private readonly queues: ReadonlyMap<string, Queue>;
@@ -49,7 +49,12 @@ export class OutboxRelayService implements OnApplicationBootstrap, OnApplication
     this.relay.start();
   }
 
-  async onApplicationShutdown(): Promise<void> {
+  /**
+   * Before the shutdown phase proper, which closes the queues and takes the
+   * listeners off the bus: a row published after that fails, or reaches
+   * nobody and is marked delivered.
+   */
+  async beforeApplicationShutdown(): Promise<void> {
     await this.relay.stop();
   }
 

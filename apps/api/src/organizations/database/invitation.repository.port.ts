@@ -9,6 +9,9 @@ import type { Invitation } from '../domain/invitation.types';
 export interface InvitationRepositoryPort {
   findOneById(invitationId: string): Promise<Option<Invitation>>;
 
+  /** Every pending invitation of an organization, oldest first. */
+  findPending(organizationId: string): Promise<Invitation[]>;
+
   /**
    * Put an accepted invitation back to `pending`, so it can be accepted again.
    * For an acceptance whose membership was left again because its role could

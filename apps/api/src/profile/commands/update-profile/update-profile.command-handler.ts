@@ -24,18 +24,15 @@ export class UpdateProfileCommandHandler
   ) {}
 
   async execute(command: UpdateProfileCommand): Promise<AggregateID> {
-    const found = await this.userRepository.findOneById(command.userId);
-    if (found.isNone()) throw new AppError(ProfileErrors.NOT_FOUND);
-
-    const user = found.unwrap();
-    user.updateProfile({
-      firstName: command.firstName,
-      lastName: command.lastName,
-      phone: command.phone,
-      jobTitle: command.jobTitle,
-    });
-
-    await this.userRepository.save(user);
-    return user.id;
+    const edited = await this.userRepository.edit(command.userId, (user) =>
+      user.updateProfile({
+        firstName: command.firstName,
+        lastName: command.lastName,
+        phone: command.phone,
+        jobTitle: command.jobTitle,
+      }),
+    );
+    if (edited.isNone()) throw new AppError(ProfileErrors.NOT_FOUND);
+    return edited.unwrap().id;
   }
 }

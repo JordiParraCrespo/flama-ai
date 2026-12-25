@@ -24,13 +24,14 @@ export function DetailsSection({ profile }: { profile: ProfileEntity }) {
         values={toDetailsFormValues(profile)}
         email={profile.email}
         isPending={update.isPending}
-        onSubmit={(values) =>
-          update.mutate({
-            firstName: values.firstName,
-            lastName: values.lastName,
-            phone: values.phone.trim() || null,
-            jobTitle: values.jobTitle.trim() || null,
-          })
+        onSubmit={async ({ phone, jobTitle, ...names }) =>
+          toDetailsFormValues(
+            await update.mutateAsync({
+              ...names,
+              ...(phone === undefined ? {} : { phone: phone || null }),
+              ...(jobTitle === undefined ? {} : { jobTitle: jobTitle || null }),
+            }),
+          )
         }
       />
     </>

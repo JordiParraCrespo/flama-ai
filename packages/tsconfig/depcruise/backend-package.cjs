@@ -1,9 +1,16 @@
 /**
+ * Test code: a spec, and whatever sits under a `__tests__` folder. A package's
+ * `testing/` folder is not in it: that is code other packages' tests import
+ * (`backend-authz`'s `expectAbility`), shipped like any other production file.
+ */
+const TEST_CODE = '\\.(spec|test)\\.ts$|/__tests__/';
+
+/**
  * Dependency-cruiser rules for a backend package (`packages/backend/*`). A
  * package is a seam the API builds on: it stays inside its own folder, names
- * every package it uses in its package.json, and knows nothing of the apps or
- * the frontend packages. `ddd` is the bottom of the stack and imports no
- * workspace package at all.
+ * every package it uses in its package.json, keeps its tests out of what it
+ * ships, and knows nothing of the apps or the frontend packages. `ddd` is the
+ * bottom of the stack and imports no workspace package at all.
  *
  * @param {object} options
  * @param {string} options.name the package's folder under packages/backend
@@ -43,8 +50,16 @@ module.exports = function backendPackage({ name }) {
       comment:
         'Production code that loads a devDependency works here and fails where only dependencies are installed. A type-only import is erased at build and may name one.',
       severity: 'error',
-      from: { pathNot: '\\.(spec|test)\\.ts$|/__tests__/|/testing/' },
+      from: { pathNot: `${TEST_CODE}|/testing/` },
       to: { dependencyTypes: ['npm-dev'], dependencyTypesNot: ['type-only', 'npm-peer'] },
+    },
+    {
+      name: 'production-imports-no-tests',
+      comment:
+        'Production code imports no spec and no __tests__ file: the build may leave tests out, and then the package ships a broken import. Share a helper from a testing/ folder instead.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: TEST_CODE },
+      to: { path: TEST_CODE },
     },
     {
       name: 'knows-no-app-or-client',

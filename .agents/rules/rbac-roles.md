@@ -24,7 +24,12 @@ paths:
 >   are cached on `organization.roleVersion`, bumped in the same transaction as
 >   the write.
 > - **Nobody grants what they do not hold.** `RoleGrantPolicy` enforces it on
->   role writes; `canGrantScope` on access grants.
+>   role writes and assignments; `canGrantScope` on access grants. Role
+>   containment respects conditions: a rule someone holds only for their
+>   organization (`{ organizationId: '${activeOrganizationId}' }`) lets them
+>   grant that rule or a narrower one, never the unconditioned rule or another
+>   organization's id. A type-level `ability.can(action, subject)` is not a
+>   containment check.
 
 Authorization is **database-backed and admin-managed** (dynamic RBAC). Roles and
 their permissions live in the `role` table (not in code); a user's effective
@@ -156,6 +161,23 @@ if (!request.ability.can('update', subject('Article', article))) {
 is built. The principal is only `{ id, role }` (`AbilityPrincipal`), so no other
 `user.*` path resolves.
 
+CASL evaluates a fixed list of operators and answers "no match" to the rest,
+silently: a deny written with `$or` denied nothing. So:
+
+- **A role write refuses what the engine cannot evaluate** (`permissionInputSchema`,
+  over `permissions/conditions.ts`): a compound operator (`$or`, `$and`, `$nor`,
+  `$not`), an unknown one, one with the wrong kind of value, a nested object (use
+  a dotted path), and any placeholder but `${user.id}`, `${user.role}`,
+  `${activeOrganizationId}` and `${activeTeamId}`, the four every ability the API
+  builds resolves. An alternative is a second rule. The API passes an ability no
+  `scope`, so a project that wants `${scope.*}` in a stored role passes one in
+  `AbilityFactory` and adds the paths to `ROLE_CONDITION_PLACEHOLDERS`.
+- **A stored rule that cannot be evaluated fails closed**: an allow grants
+  nothing, a deny denies its whole action and subject (its `fields`, when it
+  names some). `permissionSchema` still reads one, so it can be corrected.
+- A new operator goes in the list in `conditions.ts` only with a case in
+  `conditions.spec.ts`, which runs each against the real engine.
+
 ## Adding a new protected resource
 
 1. Pick a `subject` string (e.g. `'Invoice'`) and annotate the endpoints with
@@ -192,6 +214,12 @@ from the legacy `user.role` column.
 - The roles module follows the standard DDD-Hexagon layout
   (`nestjs-architecture.md`); permission editing goes through domain methods
   (`RoleEntity.replacePermissions`), never by mutating ORM records directly.
+- A role is changed inside `RoleRepositoryPort.edit(id, change)`, which applies
+  the change to the locked row; there is no `save`, because a copy loaded
+  earlier would write back a permission revoked meanwhile. A write that
+  **replaces** a person's assignments locks their `user` row first
+  (`lockAssignmentsOf`): two replacements that each delete what they see and
+  insert their own leave both sets.
 - After changing role/assignment endpoints, run `pnpm generate:api-client` and
   add a changeset.
 

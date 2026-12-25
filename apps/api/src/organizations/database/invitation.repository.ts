@@ -19,6 +19,14 @@ export class InvitationRepository implements InvitationRepositoryPort {
     return row ? Some(OrganizationMapper.toInvitation(row)) : None;
   }
 
+  async findPending(organizationId: string): Promise<Invitation[]> {
+    const rows = await this.invitations.find({
+      where: { organizationId, status: 'pending' },
+      order: { createdAt: 'ASC', id: 'ASC' },
+    });
+    return rows.map(OrganizationMapper.toInvitation);
+  }
+
   async reopen(invitationId: string): Promise<void> {
     await this.invitations.update({ id: invitationId, status: 'accepted' }, { status: 'pending' });
   }

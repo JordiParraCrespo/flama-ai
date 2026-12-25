@@ -166,4 +166,5 @@ fails on an import the graph does not list, and on a listed one nothing uses.
 4. If endpoints changed: `pnpm generate:api-client`.
 5. Add a changeset: `pnpm changeset`.
 6. Verify: `pnpm check:api-structure`, `pnpm --filter @flama/api arch`,
-   `pnpm --filter @flama/api lint`, `pnpm --filter @flama/api test`.
+   `pnpm --filter @flama/api lint`, `pnpm --filter @flama/api typecheck`,
+   `pnpm --filter @flama/api test`.

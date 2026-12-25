@@ -11,6 +11,10 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { cleanupOpenApiDoc, ZodValidationPipe } from 'nestjs-zod';
 import { AppModule } from './app.module';
+import {
+  exitWhenShutdownStalls,
+  SHUTDOWN_SIGNALS,
+} from './health/infrastructure/shutdown-deadline.util';
 
 export function createSwaggerConfig() {
   return new DocumentBuilder()
@@ -43,11 +47,21 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
     bodyParser: false,
+    // What `HttpDrainAdapter` does not wait for on a stop is cut, or an open
+    // event stream would hold the stop for ever.
+    forceCloseConnections: true,
   });
   const configService = app.get(ConfigService);
   const logger = app.get(Logger);
 
   app.useLogger(new QuietBootLogger(logger));
+
+  // Exits rather than signalling itself again: as a container's first process
+  // it has no default handler to end it.
+  app.enableShutdownHooks(SHUTDOWN_SIGNALS, { useProcessExit: true });
+  exitWhenShutdownStalls((deadlineMs) =>
+    logger.warn({ message: 'Shutdown did not finish in time; exiting', deadlineMs }),
+  );
 
   // Trust the configured number of reverse-proxy hops so `req.ip` is the real
   // client (the throttler keys on it, and API-token IP allowlists and audit

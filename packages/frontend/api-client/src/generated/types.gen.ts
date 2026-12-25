@@ -215,7 +215,7 @@ export type AuthzRuleDto = {
 export type AuthzCatalogResponseDto = {
     groups: Array<AuthzResourceGroupDto>;
     /**
-     * Rules the caller may put on a role. Anything outside this list is rejected, so the role builder can disable it up front.
+     * Rules the caller may put on a role without conditions. Any other is refused unless it carries conditions the caller holds it under, so the role builder can disable it up front.
      */
     grantable: Array<AuthzRuleDto>;
 };
@@ -1194,7 +1194,7 @@ export type Create2Data = {
 
 export type Create2Errors = {
     /**
-     * ROLE_008 — No active organization, and the caller is not a platform admin
+     * VALIDATION_FAILED / ROLE_008 — A rule is malformed or its conditions use something the permission engine ignores; or there is no active organization, and the caller is not a platform admin
      */
     400: ProblemDetailsDto;
     /**
@@ -1292,6 +1292,10 @@ export type Update2Data = {
 
 export type Update2Errors = {
     /**
+     * VALIDATION_FAILED — A rule is malformed, or its conditions use something the permission engine ignores
+     */
+    400: ProblemDetailsDto;
+    /**
      * AUTH_001 / TOKEN_003 — No credential was presented, or it is invalid or expired
      */
     401: ProblemDetailsDto;
@@ -1323,6 +1327,10 @@ export type UpdatePermissionsData = {
 };
 
 export type UpdatePermissionsErrors = {
+    /**
+     * VALIDATION_FAILED — A rule is malformed, or its conditions use something the permission engine ignores
+     */
+    400: ProblemDetailsDto;
     /**
      * AUTH_001 / TOKEN_003 — No credential was presented, or it is invalid or expired
      */

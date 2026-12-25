@@ -1,5 +1,5 @@
 import { canGrant, type ResourceDefinition, type ResourceRegistry } from '@flama/backend-authz';
-import type { AppAbility } from '@flama/shared';
+import type { AbilityContext, AppAbility } from '@flama/shared';
 import type {
   AuthzCatalogResponseDto,
   AuthzResourceDto,
@@ -31,6 +31,7 @@ export function toResourceDto(resource: ResourceDefinition): AuthzResourceDto {
 export function toCatalogResponse(
   registry: ResourceRegistry,
   ability: AppAbility,
+  context: AbilityContext,
 ): AuthzCatalogResponseDto {
   const groups = registry.byGroup().map((group) => ({
     group: group.group,
@@ -39,10 +40,13 @@ export function toCatalogResponse(
 
   // The same containment rule the write path enforces, evaluated up front so
   // the role builder can disable what would be rejected rather than surfacing
-  // the rejection after the fact.
+  // the rejection after the fact. Known rules are unconditioned and
+  // containment respects conditions, so what an actor holds only under one (a
+  // tenant owner's `manage Member`) is left out: they may grant it with their
+  // own organization condition, which this list cannot express.
   const grantable: AuthzRuleDto[] = registry
     .knownRules()
-    .filter((rule) => canGrant(ability, [rule]))
+    .filter((rule) => canGrant(ability, [rule], context))
     .map((rule) => ({ action: rule.action, subject: rule.subject }));
 
   return { groups, grantable };

@@ -1,4 +1,4 @@
-import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ThrottlerStorage } from '@nestjs/throttler';
 import Redis from 'ioredis';
@@ -27,7 +27,7 @@ type ThrottlerStorageRecord = Awaited<ReturnType<ThrottlerStorage['increment']>>
  * to remove. The increment below is a single atomic round trip.
  */
 @Injectable()
-export class RedisThrottlerStorage implements ThrottlerStorage, OnModuleDestroy {
+export class RedisThrottlerStorage implements ThrottlerStorage, OnApplicationShutdown {
   private readonly logger = new Logger(RedisThrottlerStorage.name);
   private readonly redis: Redis;
 
@@ -73,6 +73,10 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnModuleDestroy 
       // here lands in the catch below, which fails open — see `increment`.
       maxRetriesPerRequest: 1,
       enableOfflineQueue: false,
+      // A Redis that is connected and stopped answering fails nothing above:
+      // without this every request would wait on it for ever.
+      connectTimeout: 2_000,
+      commandTimeout: 1_000,
       lazyConnect: false,
     });
 
@@ -129,7 +133,8 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnModuleDestroy 
     }
   }
 
-  async onModuleDestroy(): Promise<void> {
+  /** Not `onModuleDestroy`: a request still being answered needs it until the HTTP server closed. */
+  async onApplicationShutdown(): Promise<void> {
     await this.redis.quit().catch(() => this.redis.disconnect());
   }
 }

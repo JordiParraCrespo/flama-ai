@@ -42,7 +42,12 @@ elsewhere.
 
 - **A mutation cancels the reads it is about to replace.** In `onMutate`,
   `queryClient.cancelQueries` on the keys it writes, so a read already in
-  flight cannot land after the mutation and put the old value back.
+  flight cannot land after the mutation and put the old value back. A
+  mutation that seeds the cache from its answer cancels in `onSuccess`, just
+  before `setQueryData`.
+- **A dialog closes on its own answer only.** Pass `onSuccess: onClose` to
+  `mutate`, not to the mutation hook: the hook's callback also runs after the
+  dialog was dismissed, and closes whichever one was opened since.
 - **A save applies only if it is still the latest.** Two saves of the same
   thing (a reorder, then another reorder; a toggle flipped twice) can answer
   out of order; keep a sequence or compare with the snapshot the save started

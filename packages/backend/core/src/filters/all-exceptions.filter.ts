@@ -23,7 +23,7 @@ import {
   problemTypeFor,
   titleForStatus,
 } from '../errors/problem-details';
-import { recordErrorCode } from '../logging/pino-http-options';
+import { recordErrorCode, recordFailureLogged, stripQuery } from '../logging/pino-http-options';
 import { RequestContextService } from '../services/request-context.service';
 
 /** What a 5xx tells the client. Anything more would leak internals. */
@@ -44,6 +44,9 @@ const INTERNAL_ERROR_DETAIL =
  *
  * 5xx responses never carry the underlying message — the correlation id is
  * what ties the client's report back to the logged stack trace.
+ *
+ * Every 5xx is logged here, once, with its stack; the request's own line then
+ * only says how it completed.
  */
 @Injectable()
 @Catch()
@@ -68,14 +71,24 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (problem.status >= HttpStatus.INTERNAL_SERVER_ERROR) {
       this.logger.error(
-        `${problem.status} on ${problem.instance ?? 'unknown route'}${
+        `${problem.status} on ${problem.instance ? stripQuery(problem.instance) : 'unknown route'}${
           problem.correlationId ? ` [${problem.correlationId}]` : ''
         }`,
-        exception instanceof Error ? exception.stack : String(exception),
+        stackOf(exception),
       );
+      recordFailureLogged(response);
     }
 
     recordErrorCode(response, problem.code);
+
+    // A stream that failed partway: there is no document left to send, and
+    // trying throws, which brings the same failure back here to be logged
+    // again. Cutting the connection tells the client the answer is incomplete.
+    if (response.headersSent) {
+      response.statusCode = problem.status;
+      response.destroy();
+      return;
+    }
 
     const retryAfter = retryAfterOf(exception);
     if (retryAfter !== null) response.setHeader('Retry-After', String(retryAfter));
@@ -161,6 +174,24 @@ export class AllExceptionsFilter implements ExceptionFilter {
       context,
     );
   }
+}
+
+/** How many causes of an error are logged under it. */
+const CAUSES_LOGGED = 3;
+
+/**
+ * An error's stack with its causes' under it: the stack alone names a wrapped
+ * failure (`new AppError(…, { cause })`) and not what went wrong.
+ */
+function stackOf(exception: unknown): string {
+  if (!(exception instanceof Error)) return String(exception);
+  const stacks = [exception.stack ?? String(exception)];
+  let cause = exception.cause;
+  while (cause instanceof Error && stacks.length <= CAUSES_LOGGED) {
+    stacks.push(`Caused by: ${cause.stack ?? String(cause)}`);
+    cause = cause.cause;
+  }
+  return stacks.join('\n');
 }
 
 /**

@@ -25,10 +25,7 @@ export function DisableTwoFactorDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const resolveError = useErrorMessage();
   const disable = useDisableTwoFactor({
-    onSuccess: () => {
-      toast.success(t('toasts.twoFactorDisabled'));
-      onClose();
-    },
+    onSuccess: () => toast.success(t('toasts.twoFactorDisabled')),
   });
 
   return (
@@ -53,7 +50,8 @@ export function DisableTwoFactorDialog({ onClose }: { onClose: () => void }) {
         <TwoFactorPasswordForm
           id={FORM}
           isPending={disable.isPending}
-          onSubmit={({ password }) => disable.mutate(password)}
+          // On the call, not the hook: a late answer must not close a dialog opened since.
+          onSubmit={({ password }) => disable.mutate(password, { onSuccess: onClose })}
         />
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>

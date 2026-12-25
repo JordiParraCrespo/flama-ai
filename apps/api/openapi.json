@@ -1276,6 +1276,7 @@
         "tags": ["Roles"]
       },
       "post": {
+        "description": "Created in the active organization; with none, a platform admin (`manage all`) creates a global role. Conditions compare fields with a value or with `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$all`, `$size`, `$exists`, `$regex` and `$elemMatch`; `$or`, `$and`, `$nor` and `$not` are refused.",
         "operationId": "create",
         "parameters": [],
         "requestBody": {
@@ -1300,7 +1301,7 @@
             }
           },
           "400": {
-            "description": "ROLE_008 — No active organization, and the caller is not a platform admin",
+            "description": "VALIDATION_FAILED / ROLE_008 — A rule is malformed or its conditions use something the permission engine ignores; or there is no active organization, and the caller is not a platform admin",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1413,6 +1414,7 @@
         "tags": ["Roles"]
       },
       "patch": {
+        "description": "What the body leaves out is kept. `permissions` replaces the whole set. Conditions compare fields with a value or with `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$all`, `$size`, `$exists`, `$regex` and `$elemMatch`; `$or`, `$and`, `$nor` and `$not` are refused.",
         "operationId": "update",
         "parameters": [
           {
@@ -1441,6 +1443,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoleResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED — A rule is malformed, or its conditions use something the permission engine ignores",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
                 }
               }
             }
@@ -1542,6 +1554,7 @@
     },
     "/api/v1/roles/{id}/permissions": {
       "put": {
+        "description": "The rules sent become the whole set. Conditions compare fields with a value or with `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$all`, `$size`, `$exists`, `$regex` and `$elemMatch`; `$or`, `$and`, `$nor` and `$not` are refused.",
         "operationId": "updatePermissions",
         "parameters": [
           {
@@ -1570,6 +1583,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoleResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED — A rule is malformed, or its conditions use something the permission engine ignores",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
                 }
               }
             }
@@ -4869,7 +4892,7 @@
             }
           },
           "grantable": {
-            "description": "Rules the caller may put on a role. Anything outside this list is rejected, so the role builder can disable it up front.",
+            "description": "Rules the caller may put on a role without conditions. Any other is refused unless it carries conditions the caller holds it under, so the role builder can disable it up front.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AuthzRuleDto"

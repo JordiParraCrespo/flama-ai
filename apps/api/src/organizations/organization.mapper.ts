@@ -163,9 +163,9 @@ export class OrganizationMapper {
 
   /**
    * The pending subset of an invitation list. Better Auth cancels an invitation
-   * by flipping its status to `canceled` rather than deleting it, and returns
-   * every status from `listInvitations` — so the "pending invitations" endpoints
-   * must drop anything already resolved, or a cancelled invite keeps coming back.
+   * by flipping its status to `canceled` rather than deleting it, so a list of
+   * the caller's invitations drops anything already resolved, or a cancelled
+   * invite keeps coming back.
    */
   static toPendingInvitations(input: unknown): Invitation[] {
     return OrganizationMapper.toInvitations(input).filter(

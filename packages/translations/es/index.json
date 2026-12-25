@@ -13,6 +13,7 @@
     "back": "Volver",
     "next": "Siguiente",
     "confirm": "Confirmar",
+    "retry": "Reintentar",
     "orContinueWith": "O continúa con",
     "or": "o",
     "relative": {
@@ -450,6 +451,7 @@
     "invitation": {
       "join": "Entrar",
       "joining": "Entrando…",
+      "loadFailed": "No se han podido cargar tus invitaciones.",
       "role": "Entrarás como {{role}}",
       "title": "Te han invitado a un espacio de trabajo"
     },

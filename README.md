@@ -159,6 +159,7 @@ pnpm docker:prod          # Start production stack (requires the root .env, BETT
 pnpm docker:prod:down     # Stop production stack, keeping its volumes
 pnpm changeset            # Create a changeset
 pnpm generate:api-client  # Regenerate API client from Swagger
+pnpm check:openapi        # Fail when openapi.json or the client is stale (CI runs it)
 ```
 
 ## License

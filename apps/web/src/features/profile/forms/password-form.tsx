@@ -1,7 +1,7 @@
 import { Button, FieldError, Input } from '@flama/design-system-web';
 import { CardFoot, FieldRow, SectionCard, useZodResolver } from '@flama/frontend-web';
 import { changeOwnPasswordSchema } from '@flama/shared/schemas/profile';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
@@ -39,7 +39,7 @@ export function PasswordForm({
   );
 
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -64,43 +64,61 @@ export function PasswordForm({
     <form onSubmit={submit} noValidate>
       <SectionCard className="mb-6">
         <FieldRow label={t('profile.password.current')}>
-          <Input
-            {...register('currentPassword')}
-            id="current-password"
-            type="password"
-            aria-label={t('profile.password.current')}
-            autoComplete="current-password"
-            placeholder="••••••••"
-            aria-invalid={Boolean(errors.currentPassword)}
-            disabled={isPending}
+          <Controller
+            control={control}
+            name="currentPassword"
+            render={({ field }) => (
+              <Input
+                {...field}
+                id="current-password"
+                type="password"
+                aria-label={t('profile.password.current')}
+                autoComplete="current-password"
+                placeholder="••••••••"
+                aria-invalid={Boolean(errors.currentPassword)}
+                disabled={isPending}
+              />
+            )}
           />
           <FieldError errors={[errors.currentPassword]} />
         </FieldRow>
 
         <FieldRow label={t('profile.password.new')} hint={t('profile.password.newDescription')}>
-          <Input
-            {...register('newPassword')}
-            id="new-password"
-            type="password"
-            aria-label={t('profile.password.new')}
-            autoComplete="new-password"
-            placeholder={t('profile.password.newPlaceholder')}
-            aria-invalid={Boolean(errors.newPassword)}
-            disabled={isPending}
+          <Controller
+            control={control}
+            name="newPassword"
+            render={({ field }) => (
+              <Input
+                {...field}
+                id="new-password"
+                type="password"
+                aria-label={t('profile.password.new')}
+                autoComplete="new-password"
+                placeholder={t('profile.password.newPlaceholder')}
+                aria-invalid={Boolean(errors.newPassword)}
+                disabled={isPending}
+              />
+            )}
           />
           <FieldError errors={[errors.newPassword]} />
         </FieldRow>
 
         <FieldRow label={t('profile.password.confirm')}>
-          <Input
-            {...register('confirmPassword')}
-            id="confirm-password"
-            type="password"
-            aria-label={t('profile.password.confirm')}
-            autoComplete="new-password"
-            placeholder={t('profile.password.confirmPlaceholder')}
-            aria-invalid={Boolean(errors.confirmPassword)}
-            disabled={isPending}
+          <Controller
+            control={control}
+            name="confirmPassword"
+            render={({ field }) => (
+              <Input
+                {...field}
+                id="confirm-password"
+                type="password"
+                aria-label={t('profile.password.confirm')}
+                autoComplete="new-password"
+                placeholder={t('profile.password.confirmPlaceholder')}
+                aria-invalid={Boolean(errors.confirmPassword)}
+                disabled={isPending}
+              />
+            )}
           />
           <FieldError errors={[errors.confirmPassword]} />
         </FieldRow>

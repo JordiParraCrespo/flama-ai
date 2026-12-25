@@ -1,0 +1,16 @@
+{
+  // What `pnpm --filter @flama/api typecheck` compiles: the source with the
+  // unit and integration specs, which the build leaves out and Vitest strips
+  // of their types. Strictness is the build's; module resolution is the
+  // bundler's, because Vitest runs a spec as an ES module through Vite.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": ".",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node", "vitest/globals"]
+  },
+  "include": ["src", "test", "vitest*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

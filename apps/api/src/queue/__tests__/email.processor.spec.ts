@@ -2,6 +2,7 @@ import type { EmailService } from '@flama/backend-email';
 import { I18nService } from '@flama/backend-i18n';
 import en from '@flama/translations/en/index.json';
 import es from '@flama/translations/es/index.json';
+import { Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
 import { describe, expect, it, vi } from 'vitest';
 import type { LocaleResolver } from '../../profile/application/locale.resolver';
@@ -72,5 +73,33 @@ describe('EmailProcessor', () => {
       'new@example.com',
       expect.objectContaining({ locale: 'en', subject: "You're invited to Acme" }),
     );
+  });
+
+  it('fails a job no email has the name of, rather than completing it unsent', async () => {
+    const { email, processor } = setup();
+
+    await expect(
+      processor.process({ id: 'job-3', name: 'receipt', data: { to: 'ana@example.com' } } as Job),
+    ).rejects.toThrow('Unknown email job: receipt');
+
+    for (const send of Object.values(email)) expect(send).not.toHaveBeenCalled();
+  });
+
+  it('logs an email it gave up on once, without the address', () => {
+    const { processor } = setup();
+    const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const failed = (attemptsMade: number) =>
+      processor.onFailed({
+        id: 'job-4',
+        name: 'welcome',
+        data: { to: 'ana@example.com' },
+        attemptsMade,
+        opts: { attempts: 5 },
+      } as Job);
+
+    for (const attempt of [1, 2, 3, 4, 5]) failed(attempt);
+
+    expect(error.mock.calls).toEqual([['Email job job-4 (welcome) was not sent after 5 attempts']]);
+    error.mockRestore();
   });
 });

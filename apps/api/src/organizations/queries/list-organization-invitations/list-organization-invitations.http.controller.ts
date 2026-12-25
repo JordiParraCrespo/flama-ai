@@ -1,9 +1,9 @@
 import { ApiAuthProblemResponses } from '@flama/backend-core';
-import { Controller, Get, Param, ParseUUIDPipe, Req, UseGuards, Version } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, UseGuards, Version } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
 import { CheckPolicies } from '../../../auth/decorators/check-policies.decorator';
+import { CurrentUser } from '../../../auth/decorators/current-user.decorator';
 import { OrganizationScoped } from '../../../auth/decorators/organization-scoped.decorator';
 import { RequireScopes } from '../../../auth/decorators/require-scopes.decorator';
 import { ApiAuthGuard } from '../../../auth/guards/api-auth.guard';
@@ -29,11 +29,11 @@ export class ListOrganizationInvitationsHttpController {
   @ApiOperation({ summary: 'List pending invitations for an organization' })
   @ApiResponse({ status: 200, type: [InvitationResponseDto] })
   list(
-    @Req() req: Request,
     @Param('orgId', ParseUUIDPipe) orgId: string,
+    @CurrentUser('id') userId: string,
   ): Promise<InvitationResponseDto[]> {
     return this.queryBus.execute<ListOrganizationInvitationsQuery, InvitationResponseDto[]>(
-      new ListOrganizationInvitationsQuery({ headers: req.headers, organizationId: orgId }),
+      new ListOrganizationInvitationsQuery({ organizationId: orgId, userId }),
     );
   }
 }

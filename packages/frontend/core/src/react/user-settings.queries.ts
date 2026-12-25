@@ -20,15 +20,33 @@ export function useUserSettings(options?: EntityQueryOptions<UserSettingsEntity>
   });
 }
 
+/**
+ * Saves the preferences named, and only those. The endpoint replaces the whole
+ * document, so what is stored is read first and the change laid over it: the
+ * copy on screen may be older, and sending it would put back a preference
+ * changed on another device since.
+ */
 export function useUpdateUserSettings(
-  options?: HookMutationOptions<UserSettingsEntity, Error, UpdateUserSettingsDto>,
+  options?: HookMutationOptions<UserSettingsEntity, Error, Partial<UpdateUserSettingsDto>>,
 ) {
   const app = useFlamaApp();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (dto: UpdateUserSettingsDto) => app.userSettings.update(dto),
-    ...withCacheOnSuccess(options, (settings) => {
+    mutationFn: async (change: Partial<UpdateUserSettingsDto>) => {
+      const { theme, locale, density, weeklyDigest, productUpdates } = await app.userSettings.get();
+      return app.userSettings.update({
+        theme,
+        locale,
+        density,
+        weeklyDigest,
+        productUpdates,
+        ...change,
+      });
+    },
+    ...withCacheOnSuccess(options, async (settings) => {
+      // A read that left before the write would land on top of its answer.
+      await queryClient.cancelQueries({ queryKey: userSettingsKeys.me() });
       queryClient.setQueryData(userSettingsKeys.me(), settings);
     }),
   });
