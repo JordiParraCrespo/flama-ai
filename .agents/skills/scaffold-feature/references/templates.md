@@ -301,21 +301,26 @@ export function ThingForm({
   thing?: ThingEntity;
   isPending: boolean;
   error?: string;
-  onSubmit: (values: UpdateThingDto) => void;
+  onSubmit: (changes: Partial<UpdateThingDto>) => void;
 }) {
   const { t } = useTranslation();
+  const saved = { name: thing?.name ?? '' };
   const {
-    register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<UpdateThingDto>({
     resolver: useZodResolver(updateThingSchema),
-    // `values`, not defaultValues plus an effect: the form follows the record.
-    values: { name: thing?.name ?? '' },
+    // The form follows the record, and keeps what is being typed.
+    values: saved,
+    resetOptions: KEEP_TYPED,
   });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+    <form
+      onSubmit={handleSubmit((next) => onSubmit(changedFields(saved, next)))}
+      noValidate
+    >
       <FieldGroup>
         {error && (
           <Alert variant="destructive">
@@ -324,7 +329,13 @@ export function ThingForm({
         )}
         <Field data-invalid={Boolean(errors.name)}>
           <FieldLabel htmlFor="thing-name">{t('things.name')}</FieldLabel>
-          <Input {...register('name')} id="thing-name" aria-invalid={Boolean(errors.name)} />
+          <Controller
+            control={control}
+            name="name"
+            render={({ field }) => (
+              <Input {...field} id="thing-name" aria-invalid={Boolean(errors.name)} />
+            )}
+          />
           <FieldDescription>{t('things.nameHint')}</FieldDescription>
           <FieldError errors={[errors.name]} />
         </Field>

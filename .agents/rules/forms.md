@@ -21,7 +21,8 @@ The resolver always comes from the platform kit's `useZodResolver` hook
 
 ## Web (`apps/web`)
 
-Plain inputs take `register()`. The design system's `Field` / `FieldError`
+Plain inputs take `register()` in a form that is never reset; one that is
+takes a `Controller` per field (see "Edit forms" below). The design system's `Field` / `FieldError`
 already speak React Hook Form's error shape, so no wrapper component is needed.
 
 ```tsx
@@ -68,6 +69,25 @@ const {
 - Anything that is not a plain input — `Select`, `Checkbox` groups, the
   `PermissionPicker` — needs a `Controller`, because there is no ref to
   register.
+
+### Edit forms: a record that changes while it is edited
+
+A form bound to a saved record (`values`) meets a refetch while someone types.
+Three things keep both sides' work, and `details-form.tsx` in
+`apps/web/src/features/profile` is the example:
+
+- **`resetOptions: KEEP_TYPED`** beside `values`: the fields nobody edited
+  follow the record, and what was typed stays. On its own, `values` resets
+  every field when any one of them changes.
+- **Save sends `changedFields(values, next)`**, never the whole form, so a
+  field left alone cannot put back what someone else saved. After the save,
+  and on Cancel, `reset(stored, DROP_TYPED)` with the record as it now is.
+- **A `Controller` per field, not `register()`**, in any form that calls
+  `reset` or takes `values`. The React Compiler keeps the ref and handlers
+  `register()` returned, and a reset forgets them: the input goes on showing
+  the old text, and what is typed next never reaches the form.
+
+`KEEP_TYPED`, `DROP_TYPED` and `changedFields` are `@flama/frontend-web`'s.
 
 ## Mobile (`apps/mobile`)
 

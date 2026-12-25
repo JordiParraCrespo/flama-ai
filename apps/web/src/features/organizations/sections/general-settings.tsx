@@ -1,9 +1,15 @@
 import { Alert, AlertDescription, toast } from '@flama/design-system-web';
+import type { OrganizationEntity } from '@flama/frontend-consumer';
 import { useOrganizations, useUpdateOrganization } from '@flama/frontend-consumer/organizations';
-import { SectionHead, useErrorMessage } from '@flama/frontend-web';
+import { changedFields, SectionHead, useErrorMessage } from '@flama/frontend-web';
 import { useTranslation } from 'react-i18next';
 import { OrganizationForm } from '@/features/organizations/forms/organization-form';
 import type { OrganizationFormDto } from '@/features/organizations/lib/organization-form';
+
+const toFormValues = (organization?: OrganizationEntity): OrganizationFormDto => ({
+  name: organization?.name ?? '',
+  logo: organization?.logo ?? '',
+});
 
 /** The settings pane that renames the workspace and changes its mark. */
 export function GeneralSettingsSection() {
@@ -13,28 +19,23 @@ export function GeneralSettingsSection() {
   const organization = organizations.data?.[0];
   const update = useUpdateOrganization();
 
-  const defaults: OrganizationFormDto = {
-    name: organization?.name ?? '',
-    logo: organization?.logo ?? '',
-  };
+  const saved = toFormValues(organization);
 
   const onSubmit = async (values: OrganizationFormDto) => {
-    if (!organization) return;
+    if (!organization) return saved;
 
-    // Unchanged fields are omitted rather than redundantly written; an empty
-    // changed logo means "remove the mark", which the API spells `null`.
-    const changes = {
-      ...(values.name !== organization.name ? { name: values.name } : {}),
-      ...(values.logo !== (organization.logo ?? '') ? { logo: values.logo || null } : {}),
-    };
-
-    if (Object.keys(changes).length > 0) {
-      await update.mutateAsync({ id: organization.id, changes });
-    }
+    // An empty changed logo means "remove the mark", which the API spells `null`.
+    const { logo, ...name } = changedFields(saved, values);
+    const changes = { ...name, ...(logo === undefined ? {} : { logo: logo || null }) };
+    const stored =
+      Object.keys(changes).length > 0
+        ? await update.mutateAsync({ id: organization.id, changes })
+        : organization;
 
     // Success is a toast and only a toast: an inline "saved" beside it said the
     // same thing twice.
     toast.success(t('settings.general.saveSuccess'));
+    return toFormValues(stored);
   };
 
   return (
@@ -48,7 +49,9 @@ export function GeneralSettingsSection() {
       )}
 
       <OrganizationForm
-        values={defaults}
+        // What is typed belongs to one organization, never to the next one.
+        key={organization?.id}
+        values={saved}
         disabled={organizations.isLoading || !organization}
         isPending={update.isPending}
         // A failure belongs to the values that produced it; clear it as soon
