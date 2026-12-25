@@ -28,14 +28,16 @@ function makeUser(): UserEntity {
 
 describe('UpdateProfileCommandHandler', () => {
   let service: UpdateProfileCommandHandler;
-  let repo: Pick<UserRepositoryPort, 'findOneById' | 'save'>;
+  let repo: Pick<UserRepositoryPort, 'edit'>;
   let user: UserEntity;
 
   beforeEach(() => {
     user = makeUser();
     repo = {
-      findOneById: vi.fn().mockResolvedValue(Some(user)),
-      save: vi.fn().mockImplementation(async (entity) => entity),
+      edit: vi.fn().mockImplementation(async (_id, change) => {
+        change(user);
+        return Some(user);
+      }),
     };
     service = new UpdateProfileCommandHandler(repo as UserRepositoryPort);
   });
@@ -51,7 +53,7 @@ describe('UpdateProfileCommandHandler', () => {
 
     expect(user.firstName).toBe('Adrián');
     expect(user.jobTitle).toBe('SEO lead');
-    expect(repo.save).toHaveBeenCalledWith(user);
+    expect(repo.edit).toHaveBeenCalledExactlyOnceWith('user-uuid', expect.any(Function));
   });
 
   it('leaves fields it was not given alone', async () => {
@@ -92,7 +94,7 @@ describe('UpdateProfileCommandHandler', () => {
   });
 
   it('reports a missing profile', async () => {
-    repo.findOneById = vi.fn().mockResolvedValue(None);
+    repo.edit = vi.fn().mockResolvedValue(None);
 
     const error = await service
       .execute(new UpdateProfileCommand({ userId: 'ghost' }))

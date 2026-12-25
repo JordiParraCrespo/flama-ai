@@ -1,13 +1,12 @@
-import type { IncomingHttpHeaders } from 'node:http';
 import { QueryBase } from '@flama/backend-ddd';
 
 export class ListOrganizationInvitationsQuery extends QueryBase {
-  readonly headers: IncomingHttpHeaders;
   readonly organizationId: string;
+  readonly userId: string;
 
-  constructor(props: { headers: IncomingHttpHeaders; organizationId: string }) {
+  constructor(props: { organizationId: string; userId: string }) {
     super();
-    this.headers = props.headers;
     this.organizationId = props.organizationId;
+    this.userId = props.userId;
   }
 }

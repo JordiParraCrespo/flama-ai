@@ -227,15 +227,20 @@ export class UpdateUserService implements ICommandHandler<
     @Inject(USER_REPOSITORY) private readonly repo: UserRepositoryPort,
   ) {}
   async execute(command: UpdateUserCommand): Promise<AggregateID> {
-    const found = await this.repo.findOneById(command.userId);
-    if (found.isNone()) throw new AppError(UserErrors.NOT_FOUND);
-    const user = found.unwrap();
-    user.updateProfile({ ...command });
-    await this.repo.save(user);
-    return user.id; // commands return only the id
+    const edited = await this.repo.edit(command.userId, (user) =>
+      user.updateProfile({ ...command }),
+    );
+    if (edited.isNone()) throw new AppError(UserErrors.NOT_FOUND);
+    return edited.unwrap().id; // commands return only the id
   }
 }
 ```
+
+A row with one writer can be loaded, changed and passed to `repo.save`. `user`
+has several (Better Auth, an admin, the person), so its port has no `save`:
+`edit` locks the row, applies the change to it as it is now and writes only what
+differs. Writing back a copy loaded earlier would undo whatever another request
+committed in between, a role or a deactivation included.
 
 ### Query + handler (`queries/<use-case>/`)
 
@@ -264,7 +269,7 @@ three interface ones for these cross-boundary shapes.
 
 ```
 Write:  HTTP → Controller → new Command → CommandBus → Handler
-        → load aggregate (port) → domain method → repo.save → returns id
+        → load aggregate (port) → domain method → repo.save (or repo.edit) → returns id
         → Controller dispatches Query → maps → ResponseDto
         (repo stages domain events on the outbox in the same transaction
          → relay delivers after commit → @OnEvent handler → side effects)

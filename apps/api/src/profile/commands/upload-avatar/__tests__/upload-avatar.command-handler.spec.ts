@@ -37,7 +37,7 @@ function command(): UploadAvatarCommand {
 }
 
 describe('UploadAvatarCommandHandler', () => {
-  let repo: Pick<UserRepositoryPort, 'findOneById' | 'save'>;
+  let repo: Pick<UserRepositoryPort, 'findOneById' | 'edit'>;
   let avatars: {
     store: ReturnType<typeof vi.fn>;
     remove: ReturnType<typeof vi.fn>;
@@ -49,7 +49,10 @@ describe('UploadAvatarCommandHandler', () => {
     user = makeUser('avatars/user-uuid.jpg');
     repo = {
       findOneById: vi.fn().mockResolvedValue(Some(user)),
-      save: vi.fn().mockImplementation(async (entity) => entity),
+      edit: vi.fn().mockImplementation(async (_id, change) => {
+        change(user);
+        return Some(user);
+      }),
     };
     avatars = {
       store: vi.fn().mockResolvedValue('avatars/user-uuid.png'),
@@ -66,16 +69,16 @@ describe('UploadAvatarCommandHandler', () => {
 
     expect(avatars.store).toHaveBeenCalledWith('user-uuid', expect.any(Buffer), 'image/png', 3);
     expect(user.avatarUrl).toBe('avatars/user-uuid.png');
-    expect(repo.save).toHaveBeenCalledWith(user);
   });
 
   it('removes the previous object only after the profile is saved', async () => {
     // The other order leaves a profile pointing at a deleted file if the save
     // fails.
     const order: string[] = [];
-    repo.save = vi.fn().mockImplementation(async (entity) => {
+    repo.edit = vi.fn().mockImplementation(async (_id, change) => {
+      change(user);
       order.push('save');
-      return entity;
+      return Some(user);
     });
     avatars.remove.mockImplementation(async () => {
       order.push('remove');
@@ -109,7 +112,7 @@ describe('UploadAvatarCommandHandler', () => {
     await expect(service.execute(command())).rejects.toBeInstanceOf(AppError);
 
     expect(user.avatarUrl).toBe('avatars/user-uuid.jpg');
-    expect(repo.save).not.toHaveBeenCalled();
+    expect(repo.edit).not.toHaveBeenCalled();
     expect(avatars.remove).not.toHaveBeenCalled();
   });
 

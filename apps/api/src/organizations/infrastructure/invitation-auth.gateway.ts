@@ -73,19 +73,6 @@ export class InvitationAuthGateway implements InvitationAuthPort {
     return OrganizationMapper.toInvitation(result);
   }
 
-  async listForOrganization(
-    headers: IncomingHttpHeaders,
-    organizationId: string,
-  ): Promise<Invitation[]> {
-    const result = await invokeOrganizationApi(() =>
-      auth.api.listInvitations({
-        query: { organizationId },
-        headers: betterAuthHeaders(headers),
-      }),
-    );
-    return OrganizationMapper.toPendingInvitations(result);
-  }
-
   async listForCaller(headers: IncomingHttpHeaders): Promise<Invitation[]> {
     const result = await invokeOrganizationApi(() =>
       auth.api.listUserInvitations({ headers: betterAuthHeaders(headers) }),

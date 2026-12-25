@@ -8,8 +8,8 @@ import { USER_REPOSITORY } from '../../user.di-tokens';
 import { UpdateUserCommand } from './update-user.command';
 
 /**
- * Command handler for updating a user's profile. Loads the aggregate, applies
- * the change through its domain method and persists it.
+ * Command handler for updating a user's profile, through the aggregate's
+ * domain method, on the account as it is now.
  */
 @CommandHandler(UpdateUserCommand)
 export class UpdateUserCommandHandler implements ICommandHandler<UpdateUserCommand, AggregateID> {
@@ -19,17 +19,14 @@ export class UpdateUserCommandHandler implements ICommandHandler<UpdateUserComma
   ) {}
 
   async execute(command: UpdateUserCommand): Promise<AggregateID> {
-    const found = await this.userRepository.findOneById(command.userId);
-    if (found.isNone()) throw new AppError(UserErrors.NOT_FOUND);
-
-    const user = found.unwrap();
-    user.updateProfile({
-      firstName: command.firstName,
-      lastName: command.lastName,
-      isActive: command.isActive,
-    });
-
-    await this.userRepository.save(user);
-    return user.id;
+    const edited = await this.userRepository.edit(command.userId, (user) =>
+      user.updateProfile({
+        firstName: command.firstName,
+        lastName: command.lastName,
+        isActive: command.isActive,
+      }),
+    );
+    if (edited.isNone()) throw new AppError(UserErrors.NOT_FOUND);
+    return edited.unwrap().id;
   }
 }

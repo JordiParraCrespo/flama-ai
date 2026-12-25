@@ -32,11 +32,9 @@ export class UploadAvatarCommandHandler
   ) {}
 
   async execute(command: UploadAvatarCommand): Promise<AggregateID> {
+    // Asked before anything is stored; the edit below reads the account again.
     const found = await this.userRepository.findOneById(command.userId);
     if (found.isNone()) throw new AppError(ProfileErrors.NOT_FOUND);
-
-    const user = found.unwrap();
-    const previousKey = user.avatarUrl;
 
     const key = await this.avatars.store(
       command.userId,
@@ -45,13 +43,18 @@ export class UploadAvatarCommandHandler
       command.size,
     );
 
-    user.updateProfile({ avatarUrl: key });
-    await this.userRepository.save(user);
+    // Read under the edit's lock, so two uploads at once retire one image each.
+    let previousKey = null as string | null;
+    const edited = await this.userRepository.edit(command.userId, (user) => {
+      previousKey = user.avatarUrl;
+      user.updateProfile({ avatarUrl: key });
+    });
+    if (edited.isNone()) throw new AppError(ProfileErrors.NOT_FOUND);
 
     if (previousKey && previousKey !== key) {
       await this.avatars.remove(previousKey);
     }
 
-    return user.id;
+    return edited.unwrap().id;
   }
 }
