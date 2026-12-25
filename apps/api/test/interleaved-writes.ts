@@ -15,6 +15,8 @@ interface Armed {
   write: () => Promise<unknown>;
 }
 
+const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+
 /**
  * A second writer that lands inside a read-then-write, without a sleep
  * deciding the order. The code under test runs on `subject`; `during` starts
@@ -101,8 +103,13 @@ export class InterleavedWrites implements EntitySubscriberInterface {
     // `during` awaits it and reports its failure; this keeps it from being unhandled until then.
     this.other.catch(() => undefined);
     while (!settled && !(await this.someoneIsBlocked())) {
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await tick();
     }
+  }
+
+  /** Resolves once a connection to this database waits on a lock another one holds. */
+  async untilBlocked(): Promise<void> {
+    while (!(await this.someoneIsBlocked())) await tick();
   }
 
   private async someoneIsBlocked(): Promise<boolean> {
