@@ -53,8 +53,8 @@ each of them and the question to ask instead. The command handler is
 This is the part that is local to writing code, rather than to laying it out:
 
 - `domain/` imports **only** `@flama/backend-ddd`, `@flama/backend-authz`,
-  `@flama/shared` and node core. No `@nestjs/*`, no `typeorm`, no `oxide.ts`,
-  no `express`.
+  `@flama/shared`, another module's `domain/` and node core. No `@nestjs/*`, no
+  `typeorm`, no `oxide.ts`, no `express`.
 - Handlers (`commands/`, `queries/`, `application/`) inject the **port** via
   its DI token — never a `*.repository.ts`, `*.adapter.ts` or `*.gateway.ts`.
 - Only `database/` and `infrastructure/` name TypeORM; only `infrastructure/`
@@ -309,6 +309,14 @@ waiting (`extendLease`), skips one it lost, and the marks that end a delivery
 only touch rows the relay still owns. One publisher slower than the lease is
 still delivered twice, so listeners must be idempotent. Every row records a human-readable **reason** (pass `reason` when raising
 the event) so the table is self-explaining at 2am.
+
+**Every listener that must not be skipped says so.** Nest's default logs a
+listener's rejection and swallows it, so the relay sees a delivered row and
+retries nothing. `@OnEvent(X.name, { suppressErrors: false })` hands the failure
+to the relay, which delivers the event again, to every listener of it. The plain
+`@OnEvent(X.name)` accepts the loss, which suits a listener that only logs. An
+event can arrive minutes late, so a listener checks that what it reports still
+holds before it acts, or it undoes what a person did since.
 
 This does **not** replace BullMQ: BullMQ still owns retries, delayed jobs and
 concurrency for queued work. The outbox sits in front of it and solves exactly
