@@ -346,7 +346,9 @@ export function useUpdateOrganization(
   return useMutation({
     mutationFn: ({ id, changes }: UpdateOrganizationVariables) =>
       app.organizations.update(id, changes),
-    ...withCacheOnSuccess(options, (organization) => {
+    ...withCacheOnSuccess(options, async (organization) => {
+      // A read that left before the write would land on top of its answer.
+      await queryClient.cancelQueries({ queryKey: organizationsKeys.list() });
       queryClient.setQueryData<OrganizationEntity[]>(organizationsKeys.list(), (current) =>
         current?.map((entry) => (entry.id === organization.id ? organization : entry)),
       );

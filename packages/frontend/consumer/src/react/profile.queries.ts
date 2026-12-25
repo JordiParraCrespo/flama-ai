@@ -54,7 +54,9 @@ function useProfileWrite<TVariables>(
 
   return useMutation({
     mutationFn,
-    ...withCacheOnSuccess(options, (profile) => {
+    ...withCacheOnSuccess(options, async (profile) => {
+      // A read that left before the write would land on top of its answer.
+      await queryClient.cancelQueries({ queryKey: profileKeys.me() });
       queryClient.setQueryData(profileKeys.me(), profile);
       queryClient.invalidateQueries({ queryKey: usersKeys.me() });
     }),

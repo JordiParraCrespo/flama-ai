@@ -167,6 +167,22 @@ describe('profile writes', () => {
     expect(queryClient.getQueryData(profileKeys.me())).toBe(SAVED_PROFILE);
   });
 
+  it('is not undone by a read that left before the save', async () => {
+    // The window regained focus just before Save: that read answers last, with
+    // the profile as it was, and used to put the old name back on screen.
+    const { wrapper, profile, queryClient } = setup();
+    let answer: (stale: unknown) => void = () => {};
+    profile.get.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    renderHook(() => useMyProfile(), { wrapper });
+    const { result } = renderHook(() => useUpdateMyProfile(), { wrapper });
+
+    act(() => result.current.mutate({ firstName: 'Adri' }));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await act(async () => answer({ id: 'user-1', firstName: 'Old' }));
+
+    expect(queryClient.getQueryData(profileKeys.me())).toEqual(SAVED_PROFILE);
+  });
+
   it('refreshes the directory too, so the shell renames with the card', async () => {
     // The sidebar reads the caller's name from `usersKeys.me()`. Leaving it
     // alone renames the profile card and nothing else on screen.

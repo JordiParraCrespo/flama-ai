@@ -15,7 +15,7 @@ export function RevokeSessionDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const revoke = useRevokeProfileSession({ onSuccess: onClose });
+  const revoke = useRevokeProfileSession();
 
   return (
     <ConfirmDialog
@@ -27,7 +27,9 @@ export function RevokeSessionDialog({
       pending={revoke.isPending}
       error={revoke.error}
       onClose={onClose}
-      onConfirm={() => revoke.mutate(session.id)}
+      // On the call, not the hook: a dialog dismissed while this was pending has
+      // unmounted, and a late answer must not close the one opened since.
+      onConfirm={() => revoke.mutate(session.id, { onSuccess: onClose })}
     />
   );
 }
