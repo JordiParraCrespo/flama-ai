@@ -267,7 +267,14 @@ Document each failure on the controller so it reaches the OpenAPI document:
 
 The 401/403 every guarded route can produce are covered once at the **class**
 level by `@ApiAuthProblemResponses()` from `@flama/backend-core` — apply that to
-the controller rather than repeating two decorators on every method.
+the controller rather than repeating two decorators on every method. A route
+with a 403 of its own documents that one alone: `openapi-document.ts` puts the
+guards' codes back beside it.
+
+`route-documentation.spec.ts` reads the committed document and fails on a
+success status the route does not answer, on a route with an id that documents
+no refusal, and on an error its own controller or handler raises and nobody
+documented. One raised deeper (a policy, a repository) is yours to add.
 
 ### A new code needs four things
 

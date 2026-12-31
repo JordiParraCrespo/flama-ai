@@ -1064,6 +1064,10 @@ export type ListData = {
 
 export type ListErrors = {
     /**
+     * GRANT_004 — There is no active organization
+     */
+    400: ProblemDetailsDto;
+    /**
      * AUTH_001 / TOKEN_003 — No credential was presented, or it is invalid or expired
      */
     401: ProblemDetailsDto;
@@ -1090,7 +1094,7 @@ export type CreateData = {
 
 export type CreateErrors = {
     /**
-     * GRANT_003 — The named principal does not belong to this organization
+     * GRANT_003 / GRANT_004 — The named principal does not belong to this organization, or there is no active organization
      */
     400: ProblemDetailsDto;
     /**
@@ -1099,6 +1103,8 @@ export type CreateErrors = {
     401: ProblemDetailsDto;
     /**
      * GRANT_002 — An access grant cannot exceed the granter's own access
+     *
+     * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
      */
     403: ProblemDetailsDto;
 };
@@ -1121,6 +1127,10 @@ export type RevokeData = {
 };
 
 export type RevokeErrors = {
+    /**
+     * GRANT_004 — There is no active organization
+     */
+    400: ProblemDetailsDto;
     /**
      * AUTH_001 / TOKEN_003 — No credential was presented, or it is invalid or expired
      */
@@ -1202,6 +1212,8 @@ export type Create2Errors = {
      */
     401: ProblemDetailsDto;
     /**
+     * ROLE_005 — The rules exceed what the caller holds
+     *
      * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
      */
     403: ProblemDetailsDto;
@@ -1234,7 +1246,9 @@ export type Remove2Errors = {
      */
     401: ProblemDetailsDto;
     /**
-     * ROLE_003 — System roles cannot be deleted
+     * ROLE_003 / ROLE_006 — System roles cannot be deleted, or the role is not theirs to delete
+     *
+     * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
      */
     403: ProblemDetailsDto;
     /**
@@ -1300,6 +1314,8 @@ export type Update2Errors = {
      */
     401: ProblemDetailsDto;
     /**
+     * ROLE_005 / ROLE_006 / ROLE_004 — The rules exceed what the caller holds, the role is not theirs to change, or a system role would lose its full access
+     *
      * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
      */
     403: ProblemDetailsDto;
@@ -1336,6 +1352,8 @@ export type UpdatePermissionsErrors = {
      */
     401: ProblemDetailsDto;
     /**
+     * ROLE_005 / ROLE_006 / ROLE_004 — The rules exceed what the caller holds, the role is not theirs to change, or a system role would lose its full access
+     *
      * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
      */
     403: ProblemDetailsDto;
@@ -1397,6 +1415,8 @@ export type AssignErrors = {
     401: ProblemDetailsDto;
     /**
      * ROLE_005 — Assigning a role that grants more than the caller holds
+     *
+     * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
      */
     403: ProblemDetailsDto;
     /**
@@ -1587,7 +1607,7 @@ export type CheckSlugErrors = {
 export type CheckSlugError = CheckSlugErrors[keyof CheckSlugErrors];
 
 export type CheckSlugResponses = {
-    200: SlugAvailabilityResponseDto;
+    201: SlugAvailabilityResponseDto;
 };
 
 export type CheckSlugResponse = CheckSlugResponses[keyof CheckSlugResponses];
@@ -1755,7 +1775,7 @@ export type SetActiveErrors = {
 export type SetActiveError = SetActiveErrors[keyof SetActiveErrors];
 
 export type SetActiveResponses = {
-    200: OrganizationResponseDto;
+    201: OrganizationResponseDto;
 };
 
 export type SetActiveResponse = SetActiveResponses[keyof SetActiveResponses];
@@ -2018,7 +2038,7 @@ export type LeaveErrors = {
 export type LeaveError = LeaveErrors[keyof LeaveErrors];
 
 export type LeaveResponses = {
-    200: MemberResponseDto;
+    201: MemberResponseDto;
 };
 
 export type LeaveResponse = LeaveResponses[keyof LeaveResponses];
@@ -2039,6 +2059,8 @@ export type List4Errors = {
     401: ProblemDetailsDto;
     /**
      * ORG_009 / ORG_004 / ORG_011 — The invitation was issued to another account, the caller may not manage invitations, or their email is unverified
+     *
+     * ORG_003 — The caller is not a member of the organization
      *
      * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
      */
@@ -2081,6 +2103,8 @@ export type InviteErrors = {
     401: ProblemDetailsDto;
     /**
      * ORG_009 / ORG_004 / ORG_011 — The invitation was issued to another account, the caller may not manage invitations, or their email is unverified
+     *
+     * ORG_003 — The caller is not a member of the organization
      *
      * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
      */
@@ -2226,7 +2250,7 @@ export type AcceptErrors = {
 export type AcceptError = AcceptErrors[keyof AcceptErrors];
 
 export type AcceptResponses = {
-    200: InvitationResponseDto;
+    201: InvitationResponseDto;
 };
 
 export type AcceptResponse = AcceptResponses[keyof AcceptResponses];
@@ -2268,7 +2292,7 @@ export type RejectErrors = {
 export type RejectError = RejectErrors[keyof RejectErrors];
 
 export type RejectResponses = {
-    200: InvitationResponseDto;
+    201: InvitationResponseDto;
 };
 
 export type RejectResponse = RejectResponses[keyof RejectResponses];
@@ -2310,7 +2334,7 @@ export type CancelErrors = {
 export type CancelError = CancelErrors[keyof CancelErrors];
 
 export type CancelResponses = {
-    200: InvitationResponseDto;
+    201: InvitationResponseDto;
 };
 
 export type CancelResponse = CancelResponses[keyof CancelResponses];
@@ -2558,7 +2582,7 @@ export type SetActive2Errors = {
 export type SetActive2Error = SetActive2Errors[keyof SetActive2Errors];
 
 export type SetActive2Responses = {
-    200: WorkspaceResponseDto;
+    201: WorkspaceResponseDto;
 };
 
 export type SetActive2Response = SetActive2Responses[keyof SetActive2Responses];
