@@ -241,7 +241,10 @@ design).
 When a module delegates to something with its own error vocabulary — as the
 organization and admin façades do with Better Auth — **do not pass the upstream
 error through**. Fold its code onto a catalog entry with a mapper, and keep the
-original as an `upstreamCode` extension member so debugging loses nothing:
+original as an `upstreamCode` extension member. The vendor's sentence never
+goes in `detail`: that field is our own words, or absent. It goes in
+`AppError`'s `upstreamMessage`, which the filter logs, 4xx included, and never
+sends:
 
 ```typescript
 // organizations/infrastructure/organization-error.util.ts
