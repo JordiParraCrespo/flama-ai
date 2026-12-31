@@ -16,8 +16,8 @@ export class AccountChangePolicy implements AccountChangePort {
     private readonly config: ConfigService,
   ) {}
 
-  async assertMayChange(actorId: string | undefined, targetId: string): Promise<void> {
-    if (!actorId) return;
+  async assertMayChange(actorId: string | null, targetId: string): Promise<void> {
+    if (actorId === null) return;
     // The rows, not the session: a role taken away counts at once.
     const [actor, target] = await Promise.all([
       this.users.findOneById(actorId),

@@ -43,7 +43,7 @@ describe('AccountChangePolicy', () => {
     // Not there: the command answers that.
     ['admin', 'missing'],
     // An internal caller.
-    [undefined, 'superadmin'],
+    [null, 'superadmin'],
   ])('lets %s change the account of %s', async (actor, target) => {
     await expect(policy.assertMayChange(actor, target)).resolves.toBeUndefined();
   });

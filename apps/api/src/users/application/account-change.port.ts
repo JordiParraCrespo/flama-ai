@@ -5,8 +5,8 @@
  */
 export interface AccountChangePort {
   /**
-   * Refuses (`USER_005`) anyone but a superadmin a superadmin's account. No
-   * actor is an internal caller, trusted as `RoleGrantPolicy` trusts one.
+   * Refuses (`USER_005`) anyone but a superadmin a superadmin's account. `null`
+   * is an internal caller, trusted as `RoleGrantPolicy` trusts one.
    */
-  assertMayChange(actorId: string | undefined, targetId: string): Promise<void>;
+  assertMayChange(actorId: string | null, targetId: string): Promise<void>;
 }

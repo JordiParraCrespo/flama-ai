@@ -60,7 +60,9 @@ describe('AssignUserRolesCommandHandler', () => {
   });
 
   it('replaces the user role assignments with the referenced roles', async () => {
-    await service.execute(new AssignUserRolesCommand({ userId: 'user-1', roleIds: ['r1', 'r2'] }));
+    await service.execute(
+      new AssignUserRolesCommand({ actorId: null, userId: 'user-1', roleIds: ['r1', 'r2'] }),
+    );
 
     expect(userRoleRepo.setRolesForUser).toHaveBeenCalledWith('user-1', ['r1', 'r2']);
   });
@@ -69,7 +71,9 @@ describe('AssignUserRolesCommandHandler', () => {
     vi.mocked(userRepo.findOneById).mockResolvedValue(None);
 
     await expect(
-      service.execute(new AssignUserRolesCommand({ userId: 'missing', roleIds: ['r1'] })),
+      service.execute(
+        new AssignUserRolesCommand({ actorId: null, userId: 'missing', roleIds: ['r1'] }),
+      ),
     ).rejects.toMatchObject({ code: UserErrors.NOT_FOUND.code });
     expect(roleRepo.findByIds).not.toHaveBeenCalled();
     expect(userRoleRepo.setRolesForUser).not.toHaveBeenCalled();
@@ -80,10 +84,7 @@ describe('AssignUserRolesCommandHandler', () => {
 
     await expect(
       service.execute(
-        new AssignUserRolesCommand({
-          userId: 'user-1',
-          roleIds: ['r1', 'missing'],
-        }),
+        new AssignUserRolesCommand({ actorId: null, userId: 'user-1', roleIds: ['r1', 'missing'] }),
       ),
     ).rejects.toMatchObject({ code: RoleErrors.NOT_FOUND.code });
     expect(userRoleRepo.setRolesForUser).not.toHaveBeenCalled();
@@ -92,7 +93,9 @@ describe('AssignUserRolesCommandHandler', () => {
   it('deduplicates role ids before validating and writing the join', async () => {
     vi.mocked(roleRepo.findByIds).mockResolvedValue([makeRole('r1')]);
 
-    await service.execute(new AssignUserRolesCommand({ userId: 'user-1', roleIds: ['r1', 'r1'] }));
+    await service.execute(
+      new AssignUserRolesCommand({ actorId: null, userId: 'user-1', roleIds: ['r1', 'r1'] }),
+    );
 
     expect(roleRepo.findByIds).toHaveBeenCalledWith(['r1']);
     expect(userRoleRepo.setRolesForUser).toHaveBeenCalledWith('user-1', ['r1']);
@@ -101,6 +104,7 @@ describe('AssignUserRolesCommandHandler', () => {
   it('limits role validation and replacement to the active organization', async () => {
     await service.execute(
       new AssignUserRolesCommand({
+        actorId: null,
         userId: 'user-1',
         roleIds: ['r1', 'r2'],
         activeOrganizationId: 'organization-1',

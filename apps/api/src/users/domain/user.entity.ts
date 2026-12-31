@@ -107,7 +107,6 @@ export class UserEntity extends AggregateRoot<UserProps> {
     if (props.role !== undefined) this.props.role = props.role;
     if (props.isActive !== undefined) this.props.isActive = props.isActive;
     this.setUpdatedAt(new Date());
-    this.validate();
   }
 
   /** Mark the user for deletion and raise the corresponding domain event. */

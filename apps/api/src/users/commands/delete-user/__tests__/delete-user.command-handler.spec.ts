@@ -43,7 +43,7 @@ describe('DeleteUserCommandHandler', () => {
   });
 
   it('deletes the user and raises the deletion event on the aggregate', async () => {
-    await service.execute(new DeleteUserCommand({ userId: 'user-uuid' }));
+    await service.execute(new DeleteUserCommand({ actorId: null, userId: 'user-uuid' }));
 
     expect(repo.delete).toHaveBeenCalledTimes(1);
     const deleted = vi.mocked(repo.delete).mock.calls[0][0] as UserEntity;
@@ -57,7 +57,7 @@ describe('DeleteUserCommandHandler', () => {
     vi.mocked(repo.findOneById).mockResolvedValue(None);
 
     await expect(
-      service.execute(new DeleteUserCommand({ userId: 'bad-uuid' })),
+      service.execute(new DeleteUserCommand({ actorId: null, userId: 'bad-uuid' })),
     ).rejects.toMatchObject({ code: UserErrors.NOT_FOUND.code });
   });
 

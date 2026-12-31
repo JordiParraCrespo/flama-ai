@@ -82,7 +82,7 @@ describe('Writes to an account (integration)', () => {
     return {
       updateUser: (props: { firstName?: string; lastName?: string; isActive?: boolean }) =>
         new UpdateUserCommandHandler(users, accountChange).execute(
-          new UpdateUserCommand({ userId, ...props }),
+          new UpdateUserCommand({ actorId: null, userId, ...props }),
         ),
       updateProfile: (props: { firstName?: string; phone?: string | null }) =>
         new UpdateProfileCommandHandler(users).execute(
@@ -101,7 +101,7 @@ describe('Writes to an account (integration)', () => {
         new DeleteAvatarCommandHandler(users, avatars).execute(new DeleteAvatarCommand({ userId })),
       deleteAccount: () =>
         new DeleteUserCommandHandler(users, accountChange).execute(
-          new DeleteUserCommand({ userId }),
+          new DeleteUserCommand({ actorId: null, userId }),
         ),
       saveSettings: (theme: 'dark') =>
         new UpdateUserSettingsCommandHandler(settings).execute(

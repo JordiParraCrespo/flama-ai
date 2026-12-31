@@ -2,8 +2,8 @@ import { CommandBase, type CommandProps } from '@flama/backend-ddd';
 
 export class UpdateUserCommand extends CommandBase {
   readonly userId: string;
-  /** Who asked, held to `AccountChangePort`; absent for an internal caller. */
-  readonly actorId?: string;
+  /** Who asked, held to `AccountChangePort`; `null` says an internal caller, never a forgotten one. */
+  readonly actorId: string | null;
   readonly firstName?: string;
   readonly lastName?: string;
   readonly isActive?: boolean;

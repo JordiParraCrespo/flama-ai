@@ -49,6 +49,7 @@ describe('UpdateUserCommandHandler', () => {
   it('applies the profile update through the aggregate, inside the edit', async () => {
     const id = await service.execute(
       new UpdateUserCommand({
+        actorId: null,
         userId: 'user-uuid',
         firstName: 'Updated',
         isActive: false,
@@ -67,7 +68,7 @@ describe('UpdateUserCommandHandler', () => {
     vi.mocked(repo.edit).mockResolvedValue(None);
 
     await expect(
-      service.execute(new UpdateUserCommand({ userId: 'bad-uuid', firstName: 'X' })),
+      service.execute(new UpdateUserCommand({ actorId: null, userId: 'bad-uuid', firstName: 'X' })),
     ).rejects.toMatchObject({ code: UserErrors.NOT_FOUND.code });
   });
 

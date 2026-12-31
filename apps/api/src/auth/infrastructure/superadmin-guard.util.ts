@@ -91,7 +91,12 @@ function targetOf(body: unknown): Target | null {
   return null;
 }
 
-/** Read from the row, not the session: a role taken away counts at once. */
+/**
+ * Read from the row, not the session: a role taken away counts at once. In SQL,
+ * where `AccountChangePolicy` asks the users repository, because Better Auth is
+ * built before Nest is; `superadmin-protection.integration.spec.ts` holds both
+ * doors to one answer.
+ */
 async function accountById(
   pool: GuardDeps['pool'],
   userId: string,
