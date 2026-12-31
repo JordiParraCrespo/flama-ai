@@ -241,7 +241,10 @@ design).
 When a module delegates to something with its own error vocabulary — as the
 organization and admin façades do with Better Auth — **do not pass the upstream
 error through**. Fold its code onto a catalog entry with a mapper, and keep the
-original as an `upstreamCode` extension member so debugging loses nothing:
+original as an `upstreamCode` extension member. The vendor's sentence never
+goes in `detail`: that field is our own words, or absent. It goes in
+`AppError`'s `upstreamMessage`, which the filter logs, 4xx included, and never
+sends:
 
 ```typescript
 // organizations/infrastructure/organization-error.util.ts
@@ -264,7 +267,14 @@ Document each failure on the controller so it reaches the OpenAPI document:
 
 The 401/403 every guarded route can produce are covered once at the **class**
 level by `@ApiAuthProblemResponses()` from `@flama/backend-core` — apply that to
-the controller rather than repeating two decorators on every method.
+the controller rather than repeating two decorators on every method. A route
+with a 403 of its own documents that one alone: `openapi-document.ts` puts the
+guards' codes back beside it.
+
+`route-documentation.spec.ts` reads the committed document and fails on a
+success status the route does not answer, on a route with an id that documents
+no refusal, and on an error its own controller or handler raises and nobody
+documented. One raised deeper (a policy, a repository) is yours to add.
 
 ### A new code needs four things
 
@@ -275,7 +285,8 @@ A catalog entry alone is not enough. Adding one means:
 3. a row in `apps/docs/docs/errors.md` — the problem `type` URI is an anchor on
    that page, so an undocumented code points at a dead link;
 4. a message under `errors.byCode.<CODE>` in **every** locale in
-   `packages/translations`, or the apps fall back to a generic sentence.
+   `packages/translations`, or the apps fall back to a generic sentence
+   (`error-code-translations.spec.ts` fails without it).
 
 ## Event-driven async processing (transactional outbox)
 

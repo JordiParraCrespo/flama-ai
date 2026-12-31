@@ -1,5 +1,7 @@
+import { AppError } from '@flama/backend-core';
 import { None, Some } from 'oxide.ts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AccountChangePort } from '../../../application/account-change.port';
 import type { UserRepositoryPort } from '../../../database/user.repository.port';
 import { UserEntity } from '../../../domain/user.entity';
 import { UserErrors } from '../../../domain/user.errors';
@@ -28,6 +30,7 @@ function makeUser(): UserEntity {
 
 describe('DeleteUserCommandHandler', () => {
   let service: DeleteUserCommandHandler;
+  let accountChange: AccountChangePort;
   let repo: Pick<UserRepositoryPort, 'findOneById' | 'delete'>;
 
   beforeEach(() => {
@@ -35,11 +38,12 @@ describe('DeleteUserCommandHandler', () => {
       findOneById: vi.fn().mockResolvedValue(Some(makeUser())),
       delete: vi.fn().mockResolvedValue(true),
     };
-    service = new DeleteUserCommandHandler(repo as UserRepositoryPort);
+    accountChange = { assertMayChange: vi.fn().mockResolvedValue(undefined) };
+    service = new DeleteUserCommandHandler(repo as UserRepositoryPort, accountChange);
   });
 
   it('deletes the user and raises the deletion event on the aggregate', async () => {
-    await service.execute(new DeleteUserCommand({ userId: 'user-uuid' }));
+    await service.execute(new DeleteUserCommand({ actorId: null, userId: 'user-uuid' }));
 
     expect(repo.delete).toHaveBeenCalledTimes(1);
     const deleted = vi.mocked(repo.delete).mock.calls[0][0] as UserEntity;
@@ -53,7 +57,19 @@ describe('DeleteUserCommandHandler', () => {
     vi.mocked(repo.findOneById).mockResolvedValue(None);
 
     await expect(
-      service.execute(new DeleteUserCommand({ userId: 'bad-uuid' })),
+      service.execute(new DeleteUserCommand({ actorId: null, userId: 'bad-uuid' })),
     ).rejects.toMatchObject({ code: UserErrors.NOT_FOUND.code });
+  });
+
+  it('refuses with USER_005 a caller who may not change the account, and writes nothing', async () => {
+    vi.mocked(accountChange.assertMayChange).mockRejectedValue(
+      new AppError(UserErrors.SUPERADMIN_PROTECTED),
+    );
+
+    await expect(
+      service.execute(new DeleteUserCommand({ userId: 'user-uuid', actorId: 'admin-1' })),
+    ).rejects.toMatchObject({ code: 'USER_005' });
+    expect(accountChange.assertMayChange).toHaveBeenCalledWith('admin-1', 'user-uuid');
+    expect(repo.delete).not.toHaveBeenCalled();
   });
 });

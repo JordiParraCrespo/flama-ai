@@ -5,7 +5,8 @@ export class AssignUserRolesCommand extends CommandBase {
   readonly roleIds: string[];
   readonly activeOrganizationId?: string | null;
 
-  readonly actorId?: string;
+  /** Who asked, held to `AccountChangePort`; `null` says an internal caller, never a forgotten one. */
+  readonly actorId: string | null;
   readonly actorRole?: string;
 
   constructor(props: CommandProps<AssignUserRolesCommand>) {

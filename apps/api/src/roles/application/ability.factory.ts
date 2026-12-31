@@ -2,6 +2,7 @@ import {
   type AppAbility,
   defineAbilitiesFromPermissions,
   type PermissionDefinition,
+  ROLES,
   SYSTEM_ROLE_PERMISSIONS,
 } from '@flama/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -26,6 +27,9 @@ import { ROLE_REPOSITORY, USER_ROLE_REPOSITORY } from '../roles.di-tokens';
  *   2. Fallback to the legacy `user.role` column — first the DB role of that
  *      name, then the seeded system-role permissions — so users that predate
  *      the join keep working.
+ *
+ * A superadmin's come from the global `superadmin` role alone, which only a
+ * superadmin may edit (`RoleGrantPolicy.assertCanModify`).
  */
 @Injectable()
 export class AbilityFactory implements AbilityPort {
@@ -90,6 +94,14 @@ export class AbilityFactory implements AbilityPort {
     user: AbilityPrincipal,
     activeOrganizationId: string | null,
   ): Promise<PermissionDefinition[]> {
+    const platformRoles = platformRoleNames(user.role);
+    // A deny in any role beats every allow, and an `admin` may edit the roles
+    // everybody holds: counted here, one would take the API from every
+    // superadmin, the route that undoes it included.
+    if (platformRoles.includes(ROLES.SUPERADMIN)) {
+      return this.permissionsOfPlatformRole(ROLES.SUPERADMIN);
+    }
+
     const permissions: PermissionDefinition[] = [];
 
     // 1. Roles assigned through the `user_role` join (dynamic RBAC), narrowed
@@ -106,29 +118,31 @@ export class AbilityFactory implements AbilityPort {
     // 2. Also honour the Better Auth `user.role` column. The admin plugin's
     //    `set-role` writes this column, so unioning it here (not just as a
     //    fallback) keeps admin-plugin promotions in sync with CASL: a user
-    //    promoted to `admin`/`superadmin` gains that role's permissions even
-    //    though their `user_role` join still holds the default `user` row.
-    if (user.role) {
-      // Better Auth stores multiple platform roles as a comma-separated value.
-      // Resolve each name independently so `user,admin` receives the same
-      // control-plane permissions as a single `admin` role.
-      const platformRoles = user.role
-        .split(',')
-        .map((role) => role.trim())
-        .filter(Boolean);
-
-      for (const roleName of platformRoles) {
-        // Among the global roles only: an organization's own role of the same
-        // name must not lend its permissions to a platform role.
-        const found = await this.roleRepository.findOneByName(roleName, null);
-        permissions.push(
-          ...(found.isSome()
-            ? found.unwrap().permissions.map((permission) => permission.toDefinition())
-            : (SYSTEM_ROLE_PERMISSIONS[roleName] ?? [])),
-        );
-      }
+    //    promoted to `admin` gains that role's permissions even though their
+    //    `user_role` join still holds the default `user` row. Each name
+    //    resolves independently, so `user,admin` receives the same
+    //    control-plane permissions as a single `admin` role.
+    for (const roleName of platformRoles) {
+      permissions.push(...(await this.permissionsOfPlatformRole(roleName)));
     }
 
     return permissions;
   }
+
+  private async permissionsOfPlatformRole(roleName: string): Promise<PermissionDefinition[]> {
+    // Among the global roles only: an organization's own role of the same
+    // name must not lend its permissions to a platform role.
+    const found = await this.roleRepository.findOneByName(roleName, null);
+    return found.isSome()
+      ? found.unwrap().permissions.map((permission) => permission.toDefinition())
+      : (SYSTEM_ROLE_PERMISSIONS[roleName] ?? []);
+  }
+}
+
+/** The names in Better Auth's `user.role`, which stores several comma-separated. */
+function platformRoleNames(role: string | null | undefined): string[] {
+  return (role ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
 }

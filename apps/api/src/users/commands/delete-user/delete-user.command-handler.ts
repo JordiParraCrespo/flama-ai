@@ -1,9 +1,10 @@
 import { AppError } from '@flama/backend-core';
 import { Inject } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
+import type { AccountChangePort } from '../../application/account-change.port';
 import type { UserRepositoryPort } from '../../database/user.repository.port';
 import { UserErrors } from '../../domain/user.errors';
-import { USER_REPOSITORY } from '../../user.di-tokens';
+import { ACCOUNT_CHANGE, USER_REPOSITORY } from '../../user.di-tokens';
 import { DeleteUserCommand } from './delete-user.command';
 
 /**
@@ -15,9 +16,13 @@ export class DeleteUserCommandHandler implements ICommandHandler<DeleteUserComma
   constructor(
     @Inject(USER_REPOSITORY)
     private readonly userRepository: UserRepositoryPort,
+    @Inject(ACCOUNT_CHANGE)
+    private readonly accountChange: AccountChangePort,
   ) {}
 
   async execute(command: DeleteUserCommand): Promise<void> {
+    await this.accountChange.assertMayChange(command.actorId, command.userId);
+
     const found = await this.userRepository.findOneById(command.userId);
     if (found.isNone()) throw new AppError(UserErrors.NOT_FOUND);
 

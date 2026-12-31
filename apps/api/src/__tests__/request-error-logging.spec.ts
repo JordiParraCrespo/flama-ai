@@ -68,6 +68,24 @@ class FakeAnswersController {
     throw new AppError(VENDOR_DOWN, { cause: new Error('socket closed') });
   }
 
+  /** A vendor's own refusal, and its own failure. */
+  @Get('vendor-refused')
+  vendorRefused(): void {
+    this.vendorSaid(409);
+  }
+
+  @Get('vendor-failed')
+  vendorFailed(): void {
+    this.vendorSaid(502);
+  }
+
+  private vendorSaid(httpStatus: number): never {
+    throw new AppError(
+      { code: 'VENDOR_002', message: 'The vendor refused', httpStatus },
+      { upstreamMessage: 'Quota of project 42 spent', cause: new Error('upstream answer') },
+    );
+  }
+
   /** As the readiness probe answers: a 503 it chose, nothing thrown. */
   @Get('not-ready')
   notReady(@Res({ passthrough: true }) response: ServerResponse): object {
@@ -216,6 +234,27 @@ describe('what a request logs, through Nest routing', { timeout: 30_000 }, () =>
     expect(completions).toEqual([
       expect.objectContaining({ level: INFO, errorCode: 'VENDOR_001', res: { statusCode: 503 } }),
     ]);
+  });
+
+  it('logs what a vendor said beside the status, and answers without it', async () => {
+    const refused = await ask('vendor-refused');
+    const failed = await ask('vendor-failed');
+
+    expect(refused.lines).toEqual([
+      expect.objectContaining({
+        level: WARN,
+        errorCode: 'VENDOR_002',
+        said: 'Quota of project 42 spent',
+      }),
+      expect.objectContaining({ level: WARN, res: { statusCode: 409 } }),
+    ]);
+    expect(refused.raw).toContain('409 on /answers/vendor-refused');
+    expect(failed.errors).toEqual([
+      expect.objectContaining({ msg: expect.stringMatching(/^502/) }),
+    ]);
+    expect(failed.errors[0].err?.stack).toContain('Caused by: Error: upstream answer');
+    expect(failed.errors[0].err?.stack).toContain('Upstream said: Quota of project 42 spent');
+    expect(refused.body + failed.body).not.toContain('Quota');
   });
 
   it('keeps a 5xx a handler answered itself as the error it is', async () => {

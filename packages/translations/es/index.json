@@ -119,7 +119,10 @@
       "ACCOUNT_TEMPORARILY_LOCKED": "Demasiados códigos incorrectos. La verificación en dos pasos está bloqueada durante 15 minutos.",
       "INVALID_TWO_FACTOR_COOKIE": "Este inicio de sesión ha caducado. Vuelve atrás e inicia sesión de nuevo.",
       "TWO_FACTOR_NOT_ENABLED": "Esta cuenta no tiene activada la verificación en dos pasos.",
-      "TOTP_NOT_ENABLED": "Esta cuenta no tiene configurada la verificación en dos pasos."
+      "TOTP_NOT_ENABLED": "Esta cuenta no tiene configurada la verificación en dos pasos.",
+      "USER_005": "Solo un superadministrador puede cambiar la cuenta de otro superadministrador.",
+      "ROLE_009": "Solo un superadministrador puede cambiar el rol de superadministrador.",
+      "BLANK_NAME": "Introduce un nombre."
     }
   },
   "auth": {

@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { ErrorDefinition } from '../errors/app.error';
+import { boundUpstreamWords } from '../logging/upstream-words';
 import {
   ConcurrencyLimit,
   type ConcurrencyLimitOptions,
@@ -116,17 +117,15 @@ export class UpstreamLimiter {
     if (signal.limited) {
       const bucket = read?.bucket ?? buckets[0];
       const resetAt = await this.pauses.pause(bucket, signal.resetAt);
+      const said = messageOf(errorBody);
       this.logger.warn({
         message: `${this.system} rate limit reached; pausing calls`,
         bucket,
         status: response.status,
         resetAt: resetAt.toISOString(),
+        ...(said && { said: boundUpstreamWords(said) }),
       });
-      throw upstreamRateLimited(this.error, {
-        system: this.system,
-        resetAt,
-        detail: messageOf(errorBody),
-      });
+      throw upstreamRateLimited(this.error, { system: this.system, resetAt });
     }
     if (signal.remaining === 0) await this.pauses.pause(buckets[0], signal.resetAt);
     return { response, errorBody };

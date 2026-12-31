@@ -1,9 +1,11 @@
 import { canAccessRow, describePermission, ungrantablePermissions } from '@flama/backend-authz';
 import { AppError } from '@flama/backend-core';
-import type { PermissionDefinition } from '@flama/shared';
+import { type PermissionDefinition, ROLES } from '@flama/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { AbilityPort } from '../../auth/application/ability.port';
 import { ABILITY } from '../../auth/auth.di-tokens';
+import { isSuperadmin } from '../../auth/domain/superadmin-protection.policy';
 import type { RoleEntity } from '../domain/role.entity';
 import { RoleErrors } from '../domain/role.errors';
 
@@ -24,7 +26,10 @@ export interface RoleActor {
  */
 @Injectable()
 export class RoleGrantPolicy {
-  constructor(@Inject(ABILITY) private readonly abilities: AbilityPort) {}
+  constructor(
+    @Inject(ABILITY) private readonly abilities: AbilityPort,
+    private readonly config: ConfigService,
+  ) {}
 
   async assertGrantable(
     actor: RoleActor | undefined,
@@ -83,7 +88,8 @@ export class RoleGrantPolicy {
    * `organizationId = ${activeOrganizationId}`, so a global role (`null`) does
    * not match it — without this check an organization owner could rewrite the
    * default `user` role for every tenant. A platform admin's `manage all`
-   * matches any row.
+   * matches any row, the `superadmin` role's included, so that one is asked
+   * separately.
    */
   async assertCanModify(actor: RoleActor | undefined, role: RoleEntity): Promise<void> {
     if (!actor) return;
@@ -94,13 +100,26 @@ export class RoleGrantPolicy {
     );
 
     const row = { id: role.id, organizationId: role.organizationId };
-    if (canAccessRow(ability, 'update', 'Role', row)) return;
+    if (canAccessRow(ability, 'update', 'Role', row)) {
+      this.assertMayEditSuperadminRole(actor, role);
+      return;
+    }
 
     throw new AppError(RoleErrors.CROSS_ORGANIZATION_ROLE, {
       detail: role.isGlobal()
         ? 'Global roles are managed by the platform, not from within an organization.'
         : 'That role belongs to another organization.',
     });
+  }
+
+  /**
+   * An `admin` holds `manage all` too, so nothing above keeps it from the one
+   * role that says what superadmins may do (`AbilityFactory` reads no other).
+   */
+  private assertMayEditSuperadminRole(actor: RoleActor, role: RoleEntity): void {
+    if (!role.isGlobal() || role.name !== ROLES.SUPERADMIN) return;
+    if (isSuperadmin(actor, this.config.getOrThrow<string[]>('admin.superadminIds'))) return;
+    throw new AppError(RoleErrors.SUPERADMIN_PROTECTED);
   }
 
   /**

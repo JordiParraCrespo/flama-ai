@@ -11,4 +11,9 @@ export const UserErrors = {
     message: 'User not found',
     httpStatus: 404,
   },
+  SUPERADMIN_PROTECTED: {
+    code: 'USER_005',
+    message: 'Only a superadmin can change a superadmin’s account',
+    httpStatus: 403,
+  },
 } as const satisfies Record<string, ErrorDefinition>;

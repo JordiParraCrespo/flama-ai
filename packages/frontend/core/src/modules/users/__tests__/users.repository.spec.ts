@@ -46,6 +46,7 @@ describe('UserEntity', () => {
 
   it('joins the name parts', () => {
     expect(user().fullName).toBe('Ada Lovelace');
+    expect(user({ firstName: 'Cher', lastName: '' }).fullName).toBe('Cher');
   });
 
   it('is only admin for the admin role', () => {

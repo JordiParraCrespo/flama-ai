@@ -90,7 +90,7 @@ in front of a real controller. Add one when a defect would be invisible to the
 specs on either side.
 
 **Meta specs** (`src/__tests__/`: `route-policy-coverage`,
-`route-scope-coverage`, `environment-coverage`, …) read source and docs
+`route-scope-coverage`, `route-documentation`, …) read source and docs
 rather than running it, and turn a forgotten follow-up step into a red build.
 Each one asserts first that it found something to check, so a stale pattern
 cannot pass by matching nothing.

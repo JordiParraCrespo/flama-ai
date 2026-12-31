@@ -1,6 +1,7 @@
 import { AppError } from '@flama/backend-core';
 import { None, Some } from 'oxide.ts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AccountChangePort } from '../../../../users/application/account-change.port';
 import type { UserRepositoryPort } from '../../../../users/database/user.repository.port';
 import { UserErrors } from '../../../../users/domain/user.errors';
 import type { RoleGrantPolicy } from '../../../application/role-grant.policy';
@@ -27,6 +28,7 @@ function makeRole(id: string, permissions: Permission[] = []): RoleEntity {
 
 describe('AssignUserRolesCommandHandler', () => {
   let service: AssignUserRolesCommandHandler;
+  let accountChange: AccountChangePort;
   let userRepo: Pick<UserRepositoryPort, 'findOneById'>;
   let roleRepo: Pick<RoleRepositoryPort, 'findByIds'>;
   let userRoleRepo: UserRoleRepositoryPort;
@@ -47,8 +49,10 @@ describe('AssignUserRolesCommandHandler', () => {
     grantPolicy = {
       assertGrantable: vi.fn().mockResolvedValue(undefined),
     };
+    accountChange = { assertMayChange: vi.fn().mockResolvedValue(undefined) };
     service = new AssignUserRolesCommandHandler(
       userRepo as UserRepositoryPort,
+      accountChange,
       roleRepo as RoleRepositoryPort,
       userRoleRepo,
       grantPolicy as RoleGrantPolicy,
@@ -56,7 +60,9 @@ describe('AssignUserRolesCommandHandler', () => {
   });
 
   it('replaces the user role assignments with the referenced roles', async () => {
-    await service.execute(new AssignUserRolesCommand({ userId: 'user-1', roleIds: ['r1', 'r2'] }));
+    await service.execute(
+      new AssignUserRolesCommand({ actorId: null, userId: 'user-1', roleIds: ['r1', 'r2'] }),
+    );
 
     expect(userRoleRepo.setRolesForUser).toHaveBeenCalledWith('user-1', ['r1', 'r2']);
   });
@@ -65,7 +71,9 @@ describe('AssignUserRolesCommandHandler', () => {
     vi.mocked(userRepo.findOneById).mockResolvedValue(None);
 
     await expect(
-      service.execute(new AssignUserRolesCommand({ userId: 'missing', roleIds: ['r1'] })),
+      service.execute(
+        new AssignUserRolesCommand({ actorId: null, userId: 'missing', roleIds: ['r1'] }),
+      ),
     ).rejects.toMatchObject({ code: UserErrors.NOT_FOUND.code });
     expect(roleRepo.findByIds).not.toHaveBeenCalled();
     expect(userRoleRepo.setRolesForUser).not.toHaveBeenCalled();
@@ -76,10 +84,7 @@ describe('AssignUserRolesCommandHandler', () => {
 
     await expect(
       service.execute(
-        new AssignUserRolesCommand({
-          userId: 'user-1',
-          roleIds: ['r1', 'missing'],
-        }),
+        new AssignUserRolesCommand({ actorId: null, userId: 'user-1', roleIds: ['r1', 'missing'] }),
       ),
     ).rejects.toMatchObject({ code: RoleErrors.NOT_FOUND.code });
     expect(userRoleRepo.setRolesForUser).not.toHaveBeenCalled();
@@ -88,7 +93,9 @@ describe('AssignUserRolesCommandHandler', () => {
   it('deduplicates role ids before validating and writing the join', async () => {
     vi.mocked(roleRepo.findByIds).mockResolvedValue([makeRole('r1')]);
 
-    await service.execute(new AssignUserRolesCommand({ userId: 'user-1', roleIds: ['r1', 'r1'] }));
+    await service.execute(
+      new AssignUserRolesCommand({ actorId: null, userId: 'user-1', roleIds: ['r1', 'r1'] }),
+    );
 
     expect(roleRepo.findByIds).toHaveBeenCalledWith(['r1']);
     expect(userRoleRepo.setRolesForUser).toHaveBeenCalledWith('user-1', ['r1']);
@@ -97,6 +104,7 @@ describe('AssignUserRolesCommandHandler', () => {
   it('limits role validation and replacement to the active organization', async () => {
     await service.execute(
       new AssignUserRolesCommand({
+        actorId: null,
         userId: 'user-1',
         roleIds: ['r1', 'r2'],
         activeOrganizationId: 'organization-1',
@@ -154,6 +162,20 @@ describe('AssignUserRolesCommandHandler', () => {
         }),
       ),
     ).rejects.toMatchObject({ code: RoleErrors.PERMISSION_NOT_GRANTABLE.code });
+    expect(userRoleRepo.setRolesForUser).not.toHaveBeenCalled();
+  });
+
+  it('refuses with USER_005 a caller who may not change the account, and writes nothing', async () => {
+    vi.mocked(accountChange.assertMayChange).mockRejectedValue(
+      new AppError(UserErrors.SUPERADMIN_PROTECTED),
+    );
+
+    await expect(
+      service.execute(
+        new AssignUserRolesCommand({ userId: 'user-1', roleIds: [], actorId: 'admin-1' }),
+      ),
+    ).rejects.toMatchObject({ code: 'USER_005' });
+    expect(accountChange.assertMayChange).toHaveBeenCalledWith('admin-1', 'user-1');
     expect(userRoleRepo.setRolesForUser).not.toHaveBeenCalled();
   });
 });

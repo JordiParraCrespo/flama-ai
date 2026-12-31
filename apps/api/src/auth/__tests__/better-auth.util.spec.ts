@@ -6,6 +6,7 @@ import {
   asRecord,
   type BetterAuthFailure,
   betterAuthInvoker,
+  splitName,
   unwrap,
   unwrapArray,
 } from '../infrastructure/better-auth.util';
@@ -57,6 +58,16 @@ describe('unwrap', () => {
   });
 });
 
+describe('splitName', () => {
+  it.each([
+    ['Ada King Lovelace', 'Ada', 'King Lovelace'],
+    ['  Ada ', 'Ada', ''],
+    [null, 'User', ''],
+  ])('reads %j as a first and a last name', (name, firstName, lastName) => {
+    expect(splitName(name)).toEqual({ firstName, lastName });
+  });
+});
+
 describe('unwrapArray', () => {
   it('unwraps an array envelope', () => {
     expect(unwrapArray({ members: [{ id: '1' }] }, 'members')).toEqual([{ id: '1' }]);
@@ -99,7 +110,7 @@ describe('betterAuthInvoker', () => {
     await expect(invoke(() => Promise.resolve('ok'))).resolves.toBe('ok');
   });
 
-  it('turns an APIError into a catalog AppError, keeping the upstream code and message', async () => {
+  it('turns an APIError into a catalog AppError, keeping the upstream code and not its words', async () => {
     const apiError = new APIError('CONFLICT', {
       message: 'Organization slug already taken',
       code: 'ORGANIZATION_SLUG_ALREADY_TAKEN',
@@ -112,8 +123,9 @@ describe('betterAuthInvoker', () => {
     expect(err.code).toBe('ORG_002');
     expect(err.title).toBe('That organization slug is already taken');
     expect(err.getStatus()).toBe(409);
-    // ...and nothing Better Auth said is lost.
-    expect(err.detail).toBe('Organization slug already taken');
+    // ...and what Better Auth said is kept for the log alone.
+    expect(err.detail).toBeUndefined();
+    expect(err.upstreamMessage).toBe('Organization slug already taken');
     expect(err.extensions).toEqual({ upstreamCode: 'ORGANIZATION_SLUG_ALREADY_TAKEN' });
   });
 

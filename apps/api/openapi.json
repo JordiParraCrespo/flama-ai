@@ -874,7 +874,7 @@
             }
           },
           "403": {
-            "description": "AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
+            "description": "USER_005 — The account is a superadmin’s and the caller is not one\n\nAUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -929,7 +929,7 @@
             }
           },
           "403": {
-            "description": "AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
+            "description": "USER_005 — The account is a superadmin’s and the caller is not one\n\nAUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1045,6 +1045,16 @@
               }
             }
           },
+          "400": {
+            "description": "GRANT_004 — There is no active organization",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "AUTH_001 / TOKEN_003 — No credential was presented, or it is invalid or expired",
             "content": {
@@ -1100,7 +1110,7 @@
             }
           },
           "400": {
-            "description": "GRANT_003 — The named principal does not belong to this organization",
+            "description": "GRANT_003 / GRANT_004 — The named principal does not belong to this organization, or there is no active organization",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1120,7 +1130,7 @@
             }
           },
           "403": {
-            "description": "GRANT_002 — An access grant cannot exceed the granter's own access",
+            "description": "GRANT_002 — An access grant cannot exceed the granter's own access\n\nAUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1155,6 +1165,16 @@
         "responses": {
           "204": {
             "description": "Revoked"
+          },
+          "400": {
+            "description": "GRANT_004 — There is no active organization",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "AUTH_001 / TOKEN_003 — No credential was presented, or it is invalid or expired",
@@ -1321,7 +1341,7 @@
             }
           },
           "403": {
-            "description": "AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
+            "description": "ROLE_005 — The rules exceed what the caller holds\n\nAUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1468,7 +1488,7 @@
             }
           },
           "403": {
-            "description": "AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
+            "description": "ROLE_004 / ROLE_005 / ROLE_006 / ROLE_009 — The role would lose the full access it must keep, gain more than the caller holds, belongs to the platform or another organization, or is the superadmin role and the caller is not one\n\nAUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1523,7 +1543,7 @@
             }
           },
           "403": {
-            "description": "ROLE_003 — System roles cannot be deleted",
+            "description": "ROLE_003 / ROLE_006 — System roles cannot be deleted, or the role is not theirs to delete\n\nAUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1608,7 +1628,7 @@
             }
           },
           "403": {
-            "description": "AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
+            "description": "ROLE_004 / ROLE_005 / ROLE_006 / ROLE_009 — The role would lose the full access it must keep, gain more than the caller holds, belongs to the platform or another organization, or is the superadmin role and the caller is not one\n\nAUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1740,7 +1760,7 @@
             }
           },
           "403": {
-            "description": "ROLE_005 — Assigning a role that grants more than the caller holds",
+            "description": "ROLE_005 / USER_005 — Assigning a role that grants more than the caller holds, or to a superadmin when the caller is not one\n\nAUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2020,7 +2040,7 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
@@ -2362,7 +2382,7 @@
           }
         ],
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
@@ -2940,7 +2960,7 @@
           }
         ],
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
@@ -3055,7 +3075,7 @@
             }
           },
           "403": {
-            "description": "ORG_009 / ORG_004 / ORG_011 — The invitation was issued to another account, the caller may not manage invitations, or their email is unverified\n\nAUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
+            "description": "ORG_009 / ORG_004 / ORG_011 — The invitation was issued to another account, the caller may not manage invitations, or their email is unverified\n\nORG_003 — The caller is not a member of the organization\n\nAUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3140,7 +3160,7 @@
             }
           },
           "403": {
-            "description": "ORG_009 / ORG_004 / ORG_011 — The invitation was issued to another account, the caller may not manage invitations, or their email is unverified\n\nAUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
+            "description": "ORG_009 / ORG_004 / ORG_011 — The invitation was issued to another account, the caller may not manage invitations, or their email is unverified\n\nORG_003 — The caller is not a member of the organization\n\nAUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3365,7 +3385,7 @@
           }
         ],
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
@@ -3449,7 +3469,7 @@
           }
         ],
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
@@ -3533,7 +3553,7 @@
           }
         ],
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
@@ -4034,7 +4054,7 @@
           }
         ],
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
@@ -4659,7 +4679,6 @@
           },
           "lastName": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 100
           },
           "phone": {
@@ -4783,8 +4802,7 @@
             "minLength": 1
           },
           "lastName": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         }
       },

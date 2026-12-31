@@ -1,44 +1,21 @@
 import '@flama/env/load';
 import type { ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
-import { ProblemDetailsDto, QuietBootLogger, SanitizePipe } from '@flama/backend-core';
+import { QuietBootLogger, SanitizePipe } from '@flama/backend-core';
 import { VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
-import { cleanupOpenApiDoc, ZodValidationPipe } from 'nestjs-zod';
+import { ZodValidationPipe } from 'nestjs-zod';
 import { AppModule } from './app.module';
 import {
   exitWhenShutdownStalls,
   SHUTDOWN_SIGNALS,
 } from './health/infrastructure/shutdown-deadline.util';
-
-export function createSwaggerConfig() {
-  return new DocumentBuilder()
-    .setTitle('Flama API')
-    .setDescription('Flama REST API documentation')
-    .setVersion('0.1.0')
-    .addBearerAuth()
-    .build();
-}
-
-export function createSwaggerDocument(
-  app: ReturnType<typeof NestFactory.create> extends Promise<infer T> ? T : never,
-) {
-  // nestjs-zod emits each Zod DTO as a placeholder the cleanup turns into its
-  // JSON Schema.
-  return cleanupOpenApiDoc(
-    SwaggerModule.createDocument(app, createSwaggerConfig(), {
-      operationIdFactory: (_controller, method) => method,
-      // Every error response references this schema (RFC 7807), so it must be in
-      // the document even if a route documents its failures loosely.
-      extraModels: [ProblemDetailsDto],
-    }),
-  );
-}
+import { createOpenApiDocument } from './openapi-document';
 
 async function bootstrap() {
   // `bodyParser: false` is required by `@thallesp/nestjs-better-auth` so that
@@ -114,7 +91,7 @@ async function bootstrap() {
   // it is only an aid to an attacker. The OpenAPI JSON for the generated client
   // is emitted at build time by `generate-openapi.ts`, not from this route.
   if (configService.get<string>('app.nodeEnv') !== 'production') {
-    const document = createSwaggerDocument(app);
+    const document = createOpenApiDocument(app);
     SwaggerModule.setup('api/docs', app, document);
   }
 

@@ -20,7 +20,6 @@ const person = { firstName: 'Ada', lastName: 'Lovelace' };
 
 const NAMES: [schema: string, z.ZodType, field: string, rest: object][] = [
   ['updateProfileSchema', updateProfileSchema, 'firstName', {}],
-  ['updateProfileSchema', updateProfileSchema, 'lastName', {}],
   ['registerSchema', registerSchema, 'firstName', { ...account, ...person }],
   ['registerSchema', registerSchema, 'lastName', { ...account, ...person }],
   ['acceptInvitationSchema', acceptInvitationSchema, 'fullName', account],
@@ -39,4 +38,12 @@ describe('names', () => {
     expect(blank.error?.issues).toMatchObject([{ code: 'too_small', path: [field] }]);
     expect(schema.parse({ ...rest, [field]: '  Ada  ' })).toMatchObject({ [field]: 'Ada' });
   });
+
+  // An account signed up under one word has no last name, and its owner can still save it.
+  it.each([updateProfileSchema, updateUserSchema])(
+    'let an edit leave the last name empty (%#)',
+    (schema) => {
+      expect(schema.parse({ lastName: '   ' })).toEqual({ lastName: '' });
+    },
+  );
 });

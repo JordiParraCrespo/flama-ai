@@ -29,8 +29,8 @@ export class DeleteRoleHttpController {
   @ApiResponse({ status: 200 })
   @ApiProblemResponse({
     status: 403,
-    description: 'System roles cannot be deleted',
-    code: 'ROLE_003',
+    description: 'System roles cannot be deleted, or the role is not theirs to delete',
+    code: ['ROLE_003', 'ROLE_006'],
   })
   @ApiProblemResponse({ status: 404, description: 'Role not found', code: 'ROLE_001' })
   async remove(

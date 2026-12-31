@@ -7,16 +7,20 @@ import { expo } from '@better-auth/expo';
 import { userAdditionalFields } from '@flama/auth';
 import { Logger } from '@nestjs/common';
 import { betterAuth } from 'better-auth';
+import { createAuthMiddleware } from 'better-auth/api';
 import { admin, bearer, twoFactor } from 'better-auth/plugins';
 import { Pool } from 'pg';
+import { superadminIdsFromEnv } from '../../config/admin.config';
 import { orUndefined } from '../../config/env';
 import { adminPluginRoles } from './admin-roles.util';
 import { authIpAddressOptions } from './auth-client-ip.util';
+import { refuseBlankName } from './blank-name-gate.util';
 import { emailQueue, enqueueEmailBestEffort } from './email-queue.util';
 // flama:begin mobile
 import { appSchemeOrigins } from './mobile-app-auth.util';
 // flama:end mobile
 import { accountLinking, socialProviders } from './oauth-providers.config';
+import { protectSuperadmins } from './superadmin-guard.util';
 // flama:plugins auth-plugin-imports
 
 // flama:begin organizations
@@ -53,16 +57,7 @@ pool.on('error', (error: Error) => {
   new Logger('BetterAuth').warn(`Idle database client dropped: ${error.message}`);
 });
 
-/**
- * Break-glass super admins, identified by user id, always pass the admin
- * plugin's authorization regardless of their `role`. Provide a comma-separated
- * list via `BETTER_AUTH_ADMIN_USER_IDS` so the first super admin can be
- * bootstrapped before any role is assigned.
- */
-const adminUserIds = (process.env.BETTER_AUTH_ADMIN_USER_IDS ?? '')
-  .split(',')
-  .map((id) => id.trim())
-  .filter(Boolean);
+const adminUserIds = superadminIdsFromEnv();
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3001',
@@ -203,6 +198,9 @@ export const auth = betterAuth({
     // consume the same schema and cannot drift from the server.
     additionalFields: userAdditionalFields,
   },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => refuseBlankName(ctx.path, ctx.body)),
+  },
   databaseHooks: {
     user: {
       create: {
@@ -257,19 +255,23 @@ export const auth = betterAuth({
     expo(),
     // flama:end mobile
     // flama:plugins auth-plugins
-    admin({
-      // Users whose `role` is one of these can call the admin plugin endpoints
-      // (list/ban/impersonate/...; set-role is a superadmin's alone). CASL
-      // still governs the app's own REST routes; this only gates
-      // `/api/auth/admin/*`. Every admin role must be defined in `roles`
-      // (`admin-roles.util.ts` says what each holds and why).
-      roles: adminPluginRoles,
-      adminRoles: ['superadmin', 'admin'],
-      defaultRole: 'user',
-      adminUserIds,
-      // Impersonation sessions last 1 hour by default; make it explicit.
-      impersonationSessionDuration: 60 * 60,
-    }),
+    // The plugin asks what the caller may do and never to whom.
+    protectSuperadmins(
+      admin({
+        // Users whose `role` is one of these can call the admin plugin endpoints
+        // (list/ban/impersonate/...; set-role is a superadmin's alone). CASL
+        // still governs the app's own REST routes; this only gates
+        // `/api/auth/admin/*`. Every admin role must be defined in `roles`
+        // (`admin-roles.util.ts` says what each holds and why).
+        roles: adminPluginRoles,
+        adminRoles: ['superadmin', 'admin'],
+        defaultRole: 'user',
+        adminUserIds,
+        // Impersonation sessions last 1 hour by default; make it explicit.
+        impersonationSessionDuration: 60 * 60,
+      }),
+      { pool, breakGlassIds: adminUserIds },
+    ),
     // Two-factor authentication: an authenticator app (TOTP) plus single-use
     // backup codes. Optional per user, switched on from the profile. Enabling
     // returns the TOTP URI and the backup codes, but `twoFactorEnabled` turns

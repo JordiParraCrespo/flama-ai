@@ -27,7 +27,7 @@ export class LeaveOrganizationHttpController {
   @OrganizationScoped('orgId')
   @CheckPolicies({ action: 'read', subject: 'Member' })
   @ApiOperation({ summary: 'Leave an organization' })
-  @ApiResponse({ status: 200, type: MemberResponseDto })
+  @ApiResponse({ status: 201, type: MemberResponseDto })
   leave(
     @Req() req: Request,
     @Param('orgId', ParseUUIDPipe) orgId: string,

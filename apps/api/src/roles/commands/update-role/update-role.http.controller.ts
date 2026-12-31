@@ -56,6 +56,12 @@ export class UpdateRoleHttpController {
       'A rule is malformed, or its conditions use something the permission engine ignores',
     code: 'VALIDATION_FAILED',
   })
+  @ApiProblemResponse({
+    status: 403,
+    description:
+      'The role would lose the full access it must keep, gain more than the caller holds, belongs to the platform or another organization, or is the superadmin role and the caller is not one',
+    code: ['ROLE_004', 'ROLE_005', 'ROLE_006', 'ROLE_009'],
+  })
   @ApiProblemResponse({ status: 404, description: 'Role not found', code: 'ROLE_001' })
   async update(
     @Param('id', ParseUUIDPipe) id: string,

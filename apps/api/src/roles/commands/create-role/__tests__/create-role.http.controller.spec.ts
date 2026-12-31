@@ -1,4 +1,5 @@
 import { defineAbilitiesFromPermissions, type PermissionDefinition } from '@flama/shared';
+import { ConfigService } from '@nestjs/config';
 import type { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { None } from 'oxide.ts';
 import { describe, expect, it, vi } from 'vitest';
@@ -29,9 +30,10 @@ describe('CreateRoleHttpController with no active organization', () => {
     };
     const handler = new CreateRoleCommandHandler(
       repo as unknown as RoleRepositoryPort,
-      new RoleGrantPolicy({
-        createForUser: vi.fn().mockResolvedValue(ability),
-      } as unknown as AbilityFactory),
+      new RoleGrantPolicy(
+        { createForUser: vi.fn().mockResolvedValue(ability) } as unknown as AbilityFactory,
+        new ConfigService(),
+      ),
     );
     const commandBus = {
       execute: vi.fn((command: CreateRoleCommand) => handler.execute(command)),

@@ -2,9 +2,10 @@ import { AppError } from '@flama/backend-core';
 import type { AggregateID } from '@flama/backend-ddd';
 import { Inject } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
+import type { AccountChangePort } from '../../application/account-change.port';
 import type { UserRepositoryPort } from '../../database/user.repository.port';
 import { UserErrors } from '../../domain/user.errors';
-import { USER_REPOSITORY } from '../../user.di-tokens';
+import { ACCOUNT_CHANGE, USER_REPOSITORY } from '../../user.di-tokens';
 import { UpdateUserCommand } from './update-user.command';
 
 /**
@@ -16,9 +17,13 @@ export class UpdateUserCommandHandler implements ICommandHandler<UpdateUserComma
   constructor(
     @Inject(USER_REPOSITORY)
     private readonly userRepository: UserRepositoryPort,
+    @Inject(ACCOUNT_CHANGE)
+    private readonly accountChange: AccountChangePort,
   ) {}
 
   async execute(command: UpdateUserCommand): Promise<AggregateID> {
+    await this.accountChange.assertMayChange(command.actorId, command.userId);
+
     const edited = await this.userRepository.edit(command.userId, (user) =>
       user.updateProfile({
         firstName: command.firstName,

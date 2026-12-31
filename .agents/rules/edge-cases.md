@@ -20,12 +20,14 @@ a review that says "covers X" points at that test.
 
 ## Text is code points, and storage has rules
 
-- **Cut on code points, never on UTF-16 units.** `text.slice(0, n)` can split
-  an emoji's surrogate pair, and Postgres `jsonb` and `text` refuse a lone
-  surrogate. Use `Array.from(text).slice(0, n).join('')`, or
-  `Intl.Segmenter` when a grapheme must survive whole. A cut that has to fit
-  a budget leaves no fragment of a marker behind (half an ellipsis, half a
-  tag), and does not drop the text after it.
+- **A cut splits no character, and counts as its limit counts.**
+  `text.slice(0, n)` can leave half an emoji, a lone surrogate that Postgres
+  `jsonb` and `text` refuse. Zod's `.max()` and a `varchar(n)` count code
+  points: cut with `Array.from(text).slice(0, n).join('')`. A limit compared
+  with `.length` counts UTF-16 units: cut there, and drop the half a pair
+  leaves. Use `Intl.Segmenter` when a grapheme must survive whole. A cut that
+  has to fit a budget leaves no fragment of a marker behind (half an ellipsis,
+  half a tag), and does not drop the text after it.
 - **Text bound for Postgres has NUL (`\u0000`) stripped before it is
   written**, on every path that writes it: request bodies, webhook payloads,
   file names from an upload, an upstream API's response. Postgres refuses the
@@ -146,7 +148,12 @@ recoverable, accepting an executable as an image is not.
 - **Rows already stored keep working.** Removing a catalog entry (a scope, a
   permission, a role name) that saved records point at drops what they
   carried; a new column that a guard reads is backfilled or the guard
-  handles `null`.
+  handles `null`. Jobs, events and cached values outlive the release that
+  wrote them too.
+- **A line that goes was there for something.** Before a condition, a lock, an
+  order, a limit, a timeout or a check is taken out, name the line that does
+  it from now on, or the words of the task that let it go. Green specs do not
+  tell: many such lines have none.
 - **What mounts once at the root is checked at the root.** A provider, a
   portal host, a toaster, a query client: a new screen that needs one
   confirms the app's root mounts it, or every dialog it opens renders empty.

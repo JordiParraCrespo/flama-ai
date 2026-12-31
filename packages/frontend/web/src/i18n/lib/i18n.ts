@@ -1,5 +1,5 @@
 import en from '@flama/translations/en/index.json';
-import { loadLocaleMessages } from '@flama/translations/lazy';
+import { isLocale, loadLocaleMessages } from '@flama/translations/lazy';
 import { defaultLocale, defaultNS, locales } from '@flama/translations/locales';
 import i18n, { type BackendModule } from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
@@ -30,6 +30,15 @@ const lazyCatalogs: BackendModule = {
 };
 
 /**
+ * `es-ES` as `es`, the tag its catalog has. i18next takes any exact match in
+ * the detected list before it tries a tag's language, so left as it is a
+ * region loses to whatever comes after it, `<html lang="en">` included.
+ */
+function toCatalogTag(tag: string): string {
+  return isLocale(tag) ? tag : tag.split(/[-_]/, 1)[0];
+}
+
+/**
  * Resolves once the reader's own catalog is in memory.
  *
  * `main.tsx` renders behind it. For the default locale it settles without a
@@ -57,6 +66,7 @@ export const i18nReady = i18n
       order: ['localStorage', 'navigator', 'htmlTag'],
       caches: ['localStorage'],
       lookupLocalStorage: LOCALE_STORAGE_KEY,
+      convertDetectedLanguage: toCatalogTag,
     },
   });
 

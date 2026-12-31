@@ -1,3 +1,4 @@
+import { adminConfig } from './admin.config';
 import { appConfig } from './app.config';
 import { databaseConfig } from './database.config';
 import { emailConfig } from './email.config';
@@ -17,5 +18,6 @@ export const configs = [
   healthConfig,
   emailConfig,
   storageConfig,
+  adminConfig,
   // flama:plugins api-config
 ];

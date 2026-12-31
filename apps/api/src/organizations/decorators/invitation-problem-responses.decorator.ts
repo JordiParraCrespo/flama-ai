@@ -27,6 +27,11 @@ export const OrganizationInvitationProblemResponses = () =>
   applyDecorators(
     ...sharedInvitationProblems,
     ApiProblemResponse({
+      status: 403,
+      description: 'The caller is not a member of the organization',
+      code: 'ORG_003',
+    }),
+    ApiProblemResponse({
       status: 404,
       description: 'The organization does not exist, or is not visible to the caller',
       code: 'ORG_001',
