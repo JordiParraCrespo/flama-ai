@@ -1,6 +1,7 @@
 import { Module, type Provider } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AccountChangePolicy } from './application/account-change.policy';
 import { UserDeletedDomainEventHandler } from './application/event-handlers/user-deleted.domain-event-handler';
 import { DeleteUserCommandHandler } from './commands/delete-user/delete-user.command-handler';
 import { DeleteUserHttpController } from './commands/delete-user/delete-user.http.controller';
@@ -15,7 +16,7 @@ import { FindUsersQueryHandler } from './queries/find-users/find-users.query-han
 import { GetMeHttpController } from './queries/get-me/get-me.http.controller';
 import { GetMyPermissionsHttpController } from './queries/get-my-permissions/get-my-permissions.http.controller';
 import { GetMyPermissionsQueryHandler } from './queries/get-my-permissions/get-my-permissions.query-handler';
-import { USER_REPOSITORY } from './user.di-tokens';
+import { ACCOUNT_CHANGE, USER_REPOSITORY } from './user.di-tokens';
 import { UserMapper } from './user.mapper';
 
 // Controller registration order matters: `me` must be matched before `:id`.
@@ -38,6 +39,8 @@ const queryHandlers: Provider[] = [
 
 const eventHandlers: Provider[] = [UserDeletedDomainEventHandler];
 
+const policies: Provider[] = [{ provide: ACCOUNT_CHANGE, useClass: AccountChangePolicy }];
+
 const mappers: Provider[] = [UserMapper];
 
 const repositories: Provider[] = [{ provide: USER_REPOSITORY, useClass: UserRepository }];
@@ -45,7 +48,14 @@ const repositories: Provider[] = [{ provide: USER_REPOSITORY, useClass: UserRepo
 @Module({
   imports: [CqrsModule, TypeOrmModule.forFeature([UserOrmEntity])],
   controllers: [...httpControllers],
-  providers: [...commandHandlers, ...queryHandlers, ...eventHandlers, ...mappers, ...repositories],
-  exports: [USER_REPOSITORY, TypeOrmModule],
+  providers: [
+    ...commandHandlers,
+    ...queryHandlers,
+    ...eventHandlers,
+    ...policies,
+    ...mappers,
+    ...repositories,
+  ],
+  exports: [USER_REPOSITORY, ACCOUNT_CHANGE, TypeOrmModule],
 })
 export class UsersModule {}

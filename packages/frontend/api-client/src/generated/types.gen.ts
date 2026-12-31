@@ -941,7 +941,7 @@ export type RemoveErrors = {
      */
     401: ProblemDetailsDto;
     /**
-     * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
+     * USER_005 — The account is a superadmin’s and the caller is not one
      */
     403: ProblemDetailsDto;
     /**
@@ -1003,7 +1003,7 @@ export type UpdateErrors = {
      */
     401: ProblemDetailsDto;
     /**
-     * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
+     * USER_005 — The account is a superadmin’s and the caller is not one
      */
     403: ProblemDetailsDto;
     /**
@@ -1300,7 +1300,7 @@ export type Update2Errors = {
      */
     401: ProblemDetailsDto;
     /**
-     * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
+     * ROLE_004 / ROLE_005 / ROLE_006 / ROLE_009 — The role would lose the full access it must keep, gain more than the caller holds, belongs to the platform or another organization, or is the superadmin role and the caller is not one
      */
     403: ProblemDetailsDto;
     /**
@@ -1336,7 +1336,7 @@ export type UpdatePermissionsErrors = {
      */
     401: ProblemDetailsDto;
     /**
-     * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
+     * ROLE_004 / ROLE_005 / ROLE_006 / ROLE_009 — The role would lose the full access it must keep, gain more than the caller holds, belongs to the platform or another organization, or is the superadmin role and the caller is not one
      */
     403: ProblemDetailsDto;
     /**
@@ -1396,7 +1396,7 @@ export type AssignErrors = {
      */
     401: ProblemDetailsDto;
     /**
-     * ROLE_005 — Assigning a role that grants more than the caller holds
+     * ROLE_005 / USER_005 — Assigning a role that grants more than the caller holds, or to a superadmin when the caller is not one
      */
     403: ProblemDetailsDto;
     /**

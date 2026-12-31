@@ -248,11 +248,28 @@ open to the `adminClient()` / `organizationClient()` client plugins.
   A `superadmin` system role is seeded; `BETTER_AUTH_ADMIN_USER_IDS`
   bootstraps break-glass super admins by id. This is **separate** from CASL: CASL
   still governs the app's own REST routes.
+- **An `admin` never touches a superadmin** — a superadmin is an account whose
+  `user.role` names `superadmin`, or one `BETTER_AUTH_ADMIN_USER_IDS` names.
+  Permissions say what a caller may do, never to whom, so each door asks
+  (`auth/domain/superadmin-protection.policy.ts` is the rule):
+  - `/api/auth/admin/*` and `auth.api.*`: `protectSuperadmins` wraps the admin
+    plugin and refuses with `SUPERADMIN_PROTECTED`. It finds the account by
+    `userId` or `sessionToken` in the body; `superadmin-guard.util.spec.ts`
+    fails when a Better Auth upgrade names it another way. It also refuses an
+    account id sent in `data` (`ACCOUNT_ID_NOT_SETTABLE`): a deleted
+    break-glass id would otherwise be free to take.
+  - A command that writes to somebody else's account takes the caller as
+    `actorId` and asks `AccountChangePort` (`ACCOUNT_CHANGE`, exported by
+    `UsersModule`) before it writes: `USER_005`.
+  - The global `superadmin` role is edited by a superadmin only
+    (`RoleGrantPolicy.assertCanModify`, `ROLE_009`).
 - **Two role stores, kept in sync** — the admin plugin's `set-role` writes the
   single `user.role` column; the app's dynamic RBAC lives in the `user_role`
   join. `AbilityFactory` builds the CASL ability from the **union** of both (the
   join roles _and_ the `user.role` column's role), so an admin-plugin promotion
-  flows into CASL and vice-versa. Fine-grained per-role permissions still come
+  flows into CASL and vice-versa. A superadmin is the exception: their ability
+  comes from the global `superadmin` role alone, because a deny beats every allow
+  and an `admin` may edit the roles everybody holds. Fine-grained per-role permissions still come
   from `user_role` (assign via `PUT /v1/users/:userId/roles`); `user.role` is a
   single system-role name for admin-plugin gating.
 - **Organizations / members / invitations** — the `organization` plugin owns the

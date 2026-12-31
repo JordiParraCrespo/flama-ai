@@ -1,9 +1,10 @@
 import { AppError } from '@flama/backend-core';
 import { Inject } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
+import type { AccountChangePort } from '../../../users/application/account-change.port';
 import type { UserRepositoryPort } from '../../../users/database/user.repository.port';
 import { UserErrors } from '../../../users/domain/user.errors';
-import { USER_REPOSITORY } from '../../../users/user.di-tokens';
+import { ACCOUNT_CHANGE, USER_REPOSITORY } from '../../../users/user.di-tokens';
 import { RoleGrantPolicy } from '../../application/role-grant.policy';
 import type { RoleRepositoryPort } from '../../database/role.repository.port';
 import type { UserRoleRepositoryPort } from '../../database/user-role.repository.port';
@@ -23,6 +24,8 @@ export class AssignUserRolesCommandHandler
   constructor(
     @Inject(USER_REPOSITORY)
     private readonly userRepository: UserRepositoryPort,
+    @Inject(ACCOUNT_CHANGE)
+    private readonly accountChange: AccountChangePort,
     @Inject(ROLE_REPOSITORY)
     private readonly roleRepository: RoleRepositoryPort,
     @Inject(USER_ROLE_REPOSITORY)
@@ -33,6 +36,7 @@ export class AssignUserRolesCommandHandler
   async execute(command: AssignUserRolesCommand): Promise<void> {
     const user = await this.userRepository.findOneById(command.userId);
     if (user.isNone()) throw new AppError(UserErrors.NOT_FOUND);
+    await this.accountChange.assertMayChange(command.actorId, command.userId);
 
     const uniqueRoleIds = [...new Set(command.roleIds)];
     const roles =

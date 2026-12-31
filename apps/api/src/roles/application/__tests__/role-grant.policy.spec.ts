@@ -4,7 +4,9 @@ import {
   type PermissionDefinition,
   SYSTEM_ROLE_PERMISSIONS,
 } from '@flama/shared';
+import { ConfigService } from '@nestjs/config';
 import { describe, expect, it, vi } from 'vitest';
+import { RoleEntity } from '../../domain/role.entity';
 import type { AbilityFactory } from '../ability.factory';
 import { RoleGrantPolicy } from '../role-grant.policy';
 
@@ -19,8 +21,10 @@ function policyFor(actorPermissions: PermissionDefinition[]): RoleGrantPolicy {
       }),
     ),
   } as unknown as AbilityFactory;
-  return new RoleGrantPolicy(abilityFactory);
+  return new RoleGrantPolicy(abilityFactory, NO_BREAK_GLASS);
 }
+
+const NO_BREAK_GLASS = new ConfigService({ admin: { superadminIds: [] } });
 
 const ACTOR = { id: 'admin-1', activeOrganizationId: 'org-1' };
 
@@ -102,11 +106,31 @@ describe('RoleGrantPolicy', () => {
     const abilityFactory = {
       createForUser: vi.fn(),
     } as unknown as AbilityFactory;
-    const policy = new RoleGrantPolicy(abilityFactory);
+    const policy = new RoleGrantPolicy(abilityFactory, NO_BREAK_GLASS);
 
     await policy.assertGrantable(ACTOR, []);
 
     expect(abilityFactory.createForUser).not.toHaveBeenCalled();
+  });
+
+  // Regression: an `admin` holds `manage all`, so it could edit what every
+  // superadmin may do.
+  it('keeps the global superadmin role from an admin, and no other role', async () => {
+    const policy = policyFor([{ action: 'manage', subject: 'all' }]);
+    const admin = { id: 'admin-1', role: 'admin' };
+    const superadminRole = RoleEntity.createNew({ name: 'superadmin' });
+
+    await expect(policy.assertCanModify(admin, superadminRole)).rejects.toMatchObject({
+      code: 'ROLE_009',
+    });
+    for (const [actor, role] of [
+      [{ id: 'root', role: 'user,superadmin' }, superadminRole],
+      [undefined, superadminRole],
+      [admin, RoleEntity.createNew({ name: 'user' })],
+      [admin, RoleEntity.createNew({ name: 'superadmin', organizationId: 'org-1' })],
+    ] as const) {
+      await expect(policy.assertCanModify(actor, role)).resolves.toBeUndefined();
+    }
   });
 
   describe('assertCanCreateGlobal', () => {
@@ -114,7 +138,10 @@ describe('RoleGrantPolicy', () => {
       const createForUser = vi
         .fn()
         .mockResolvedValue(defineAbilitiesFromPermissions([{ action: 'manage', subject: 'all' }]));
-      const policy = new RoleGrantPolicy({ createForUser } as unknown as AbilityFactory);
+      const policy = new RoleGrantPolicy(
+        { createForUser } as unknown as AbilityFactory,
+        NO_BREAK_GLASS,
+      );
 
       await expect(policy.assertCanCreateGlobal(ACTOR)).resolves.toBeUndefined();
       expect(createForUser).toHaveBeenCalledWith(

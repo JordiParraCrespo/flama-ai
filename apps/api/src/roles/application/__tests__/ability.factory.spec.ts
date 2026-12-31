@@ -87,6 +87,25 @@ describe('AbilityFactory', () => {
     expect(ability.can('delete', 'Role')).toBe(true); // from user.role = admin
   });
 
+  // Regression: a deny beats every allow, so an `admin` who wrote one into a
+  // role superadmins hold too took the whole API from them.
+  it('takes a superadmin’s rights from the superadmin role alone', async () => {
+    const deny = Permission.fromDefinition({ action: 'manage', subject: 'all', inverted: true });
+    vi.mocked(userRoleRepo.findRolesForUser).mockResolvedValue([makeRole('crew', [deny])]);
+    vi.mocked(roleRepo.findOneByName).mockImplementation(async (name) =>
+      name === 'superadmin' ? None : Some(makeRole(name, [deny], true)),
+    );
+
+    const superadmin = await factory.createForUser(
+      { id: 'user-1', role: 'user, superadmin' },
+      { activeOrganizationId: 'org-1' },
+    );
+    const admin = await factory.createForUser({ id: 'user-2', role: 'admin' });
+
+    expect(superadmin.can('manage', 'all')).toBe(true);
+    expect(admin.can('manage', 'all')).toBe(false);
+  });
+
   it('unions comma-separated Better Auth platform roles', async () => {
     vi.mocked(roleRepo.findOneByName).mockImplementation(async (name) =>
       name === 'admin'

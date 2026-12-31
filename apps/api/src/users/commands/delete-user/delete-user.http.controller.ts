@@ -3,6 +3,7 @@ import { Controller, Delete, Param, ParseUUIDPipe, UseGuards, Version } from '@n
 import { CommandBus } from '@nestjs/cqrs';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { CheckPolicies } from '../../../auth/decorators/check-policies.decorator';
+import { CurrentUser } from '../../../auth/decorators/current-user.decorator';
 import { RequireScopes } from '../../../auth/decorators/require-scopes.decorator';
 import { ApiAuthGuard } from '../../../auth/guards/api-auth.guard';
 import { PoliciesGuard } from '../../../auth/guards/policies.guard';
@@ -23,7 +24,17 @@ export class DeleteUserHttpController {
   @ApiOperation({ summary: 'Delete user' })
   @ApiResponse({ status: 200 })
   @ApiProblemResponse({ status: 404, description: 'User not found', code: 'USER_001' })
-  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    await this.commandBus.execute<DeleteUserCommand, void>(new DeleteUserCommand({ userId: id }));
+  @ApiProblemResponse({
+    status: 403,
+    description: 'The account is a superadmin’s and the caller is not one',
+    code: 'USER_005',
+  })
+  async remove(
+    @CurrentUser('id') actorId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.commandBus.execute<DeleteUserCommand, void>(
+      new DeleteUserCommand({ userId: id, actorId }),
+    );
   }
 }

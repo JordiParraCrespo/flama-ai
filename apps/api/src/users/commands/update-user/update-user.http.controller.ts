@@ -14,6 +14,7 @@ import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { AbilityHttpRequest } from '../../../auth/application/ability.port';
 import { CheckPolicies } from '../../../auth/decorators/check-policies.decorator';
+import { CurrentUser } from '../../../auth/decorators/current-user.decorator';
 import { RequireScopes } from '../../../auth/decorators/require-scopes.decorator';
 import { ApiAuthGuard } from '../../../auth/guards/api-auth.guard';
 import { PoliciesGuard } from '../../../auth/guards/policies.guard';
@@ -48,8 +49,14 @@ export class UpdateUserHttpController {
     description: 'User not found',
     code: 'USER_001',
   })
+  @ApiProblemResponse({
+    status: 403,
+    description: 'The account is a superadmin’s and the caller is not one',
+    code: 'USER_005',
+  })
   async update(
     @Req() request: AbilityHttpRequest,
+    @CurrentUser('id') actorId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateUserRequest,
   ): Promise<UserResponseDto> {
@@ -63,7 +70,7 @@ export class UpdateUserHttpController {
     assertCanAccessUser(request, 'update', target);
 
     const userId = await this.commandBus.execute<UpdateUserCommand, AggregateID>(
-      new UpdateUserCommand({ userId: id, ...body }),
+      new UpdateUserCommand({ ...body, userId: id, actorId }),
     );
     const user = await this.queryBus.execute<FindUserByIdQuery, UserEntity>(
       new FindUserByIdQuery(userId),

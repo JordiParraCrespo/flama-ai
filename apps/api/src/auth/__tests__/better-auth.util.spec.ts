@@ -6,6 +6,7 @@ import {
   asRecord,
   type BetterAuthFailure,
   betterAuthInvoker,
+  splitName,
   unwrap,
   unwrapArray,
 } from '../infrastructure/better-auth.util';
@@ -54,6 +55,16 @@ describe('unwrap', () => {
 
   it('returns the envelope value even when it is null/undefined', () => {
     expect(unwrap({ member: null }, 'member')).toBeNull();
+  });
+});
+
+describe('splitName', () => {
+  it.each([
+    ['Ada King Lovelace', 'Ada', 'King Lovelace'],
+    ['  Ada ', 'Ada', ''],
+    [null, 'User', ''],
+  ])('reads %j as a first and a last name', (name, firstName, lastName) => {
+    expect(splitName(name)).toEqual({ firstName, lastName });
   });
 });
 

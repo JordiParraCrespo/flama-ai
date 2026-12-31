@@ -52,8 +52,9 @@ export class AssignUserRolesHttpController {
   })
   @ApiProblemResponse({
     status: 403,
-    description: 'Assigning a role that grants more than the caller holds',
-    code: 'ROLE_005',
+    description:
+      'Assigning a role that grants more than the caller holds, or to a superadmin when the caller is not one',
+    code: ['ROLE_005', 'USER_005'],
   })
   async assign(
     @Param('userId', ParseUUIDPipe) userId: string,

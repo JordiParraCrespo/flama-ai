@@ -13,6 +13,7 @@ import { UserSettingsOrmEntity } from '../src/profile/database/user-settings.orm
 import { UserSettingsRepository } from '../src/profile/database/user-settings.repository';
 import type { AvatarStoragePort } from '../src/profile/infrastructure/avatar-storage.port';
 import { ProfileMapper } from '../src/profile/profile.mapper';
+import type { AccountChangePort } from '../src/users/application/account-change.port';
 import { DeleteUserCommand } from '../src/users/commands/delete-user/delete-user.command';
 import { DeleteUserCommandHandler } from '../src/users/commands/delete-user/delete-user.command-handler';
 import { UpdateUserCommand } from '../src/users/commands/update-user/update-user.command';
@@ -63,6 +64,8 @@ describe('Writes to an account (integration)', () => {
   function commandsOn(db: DataSource) {
     const outbox = new OutboxService(db);
     const users = new UserRepository(db.getRepository(UserOrmEntity), db, new UserMapper(), outbox);
+    // Who may write is `superadmin-protection.integration.spec.ts`; no command here names an actor.
+    const accountChange: AccountChangePort = { assertMayChange: async () => {} };
     const settings = new UserSettingsRepository(
       db.getRepository(UserSettingsOrmEntity),
       db,
@@ -78,7 +81,9 @@ describe('Writes to an account (integration)', () => {
     };
     return {
       updateUser: (props: { firstName?: string; lastName?: string; isActive?: boolean }) =>
-        new UpdateUserCommandHandler(users).execute(new UpdateUserCommand({ userId, ...props })),
+        new UpdateUserCommandHandler(users, accountChange).execute(
+          new UpdateUserCommand({ userId, ...props }),
+        ),
       updateProfile: (props: { firstName?: string; phone?: string | null }) =>
         new UpdateProfileCommandHandler(users).execute(
           new UpdateProfileCommand({ userId, ...props }),
@@ -95,7 +100,9 @@ describe('Writes to an account (integration)', () => {
       deleteAvatar: () =>
         new DeleteAvatarCommandHandler(users, avatars).execute(new DeleteAvatarCommand({ userId })),
       deleteAccount: () =>
-        new DeleteUserCommandHandler(users).execute(new DeleteUserCommand({ userId })),
+        new DeleteUserCommandHandler(users, accountChange).execute(
+          new DeleteUserCommand({ userId }),
+        ),
       saveSettings: (theme: 'dark') =>
         new UpdateUserSettingsCommandHandler(settings).execute(
           new UpdateUserSettingsCommand({

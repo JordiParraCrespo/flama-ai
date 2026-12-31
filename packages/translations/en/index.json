@@ -119,7 +119,9 @@
       "ACCOUNT_TEMPORARILY_LOCKED": "Too many wrong codes. Two-factor sign-in is locked for 15 minutes.",
       "INVALID_TWO_FACTOR_COOKIE": "This sign-in has expired. Go back and sign in again.",
       "TWO_FACTOR_NOT_ENABLED": "Two-factor authentication is not on for this account.",
-      "TOTP_NOT_ENABLED": "Two-factor authentication is not set up for this account."
+      "TOTP_NOT_ENABLED": "Two-factor authentication is not set up for this account.",
+      "USER_005": "Only a superadmin can change a superadmin’s account.",
+      "ROLE_009": "Only a superadmin can change the superadmin role."
     }
   },
   "auth": {
