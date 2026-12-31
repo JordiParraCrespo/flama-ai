@@ -146,7 +146,11 @@ All base classes come from `@flama/backend-ddd`.
 
 ### Domain entity / aggregate (`domain/*.entity.ts`)
 
-Extends `AggregateRoot`/`Entity`. Always valid: invariants live in `validate()`.
+Extends `AggregateRoot`/`Entity`. Always valid: invariants live in `validate()`,
+which also runs on every read, so it holds only what every stored row satisfies.
+A row another writer makes (Better Auth's `user`, with no last name after a
+one-word social sign-in) has what a change may write checked in the method that
+changes it.
 State changes go through methods that may raise domain events. No `@nestjs/*`,
 no `typeorm`.
 
@@ -156,7 +160,11 @@ export class UserEntity extends AggregateRoot<UserProps> {
     return new UserEntity(create);
   }
   updateProfile(props: UpdateUserProps): void {
-    if (props.firstName !== undefined) this.props.firstName = props.firstName;
+    if (props.firstName !== undefined) {
+      if (!props.firstName)
+        throw new ArgumentNotProvidedException("firstName cannot be empty");
+      this.props.firstName = props.firstName;
+    }
     this.setUpdatedAt(new Date());
     this.validate();
   }
@@ -165,10 +173,7 @@ export class UserEntity extends AggregateRoot<UserProps> {
       new UserDeletedDomainEvent({ aggregateId: this.id, email: this.email }),
     );
   }
-  public validate(): void {
-    if (!this.props.firstName)
-      throw new ArgumentNotProvidedException("firstName cannot be empty");
-  }
+  public validate(): void {} // Better Auth writes this row too
 }
 ```
 

@@ -4659,7 +4659,6 @@
           },
           "lastName": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 100
           },
           "phone": {
@@ -4783,8 +4782,7 @@
             "minLength": 1
           },
           "lastName": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           }
         }
       },

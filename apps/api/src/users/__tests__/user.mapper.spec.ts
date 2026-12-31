@@ -22,6 +22,29 @@ function makeUser(firstName: string, lastName: string): UserEntity {
   });
 }
 
+describe('UserMapper.toDomain', () => {
+  // What breaks this: a social sign-in under one word, whose row every read then refuses.
+  it('reads an account that has no last name', () => {
+    const mapper = new UserMapper();
+    const record = mapper.toPersistence(makeUser('Cher', ''));
+    record.createdAt = new Date('2030-01-01T00:00:00.000Z');
+    record.updatedAt = record.createdAt;
+
+    expect(mapper.toDomain(record).lastName).toBe('');
+    expect(record.name).toBe('Cher');
+  });
+});
+
+describe('UserEntity.updateProfile', () => {
+  it('refuses an empty first name and takes an empty last one', () => {
+    const user = makeUser('Ada', 'Lovelace');
+
+    expect(() => user.updateProfile({ firstName: '' })).toThrow('firstName cannot be empty');
+    user.updateProfile({ lastName: '' });
+    expect([user.firstName, user.lastName]).toEqual(['Ada', '']);
+  });
+});
+
 describe('UserMapper.toPersistence', () => {
   const mapper = new UserMapper();
 

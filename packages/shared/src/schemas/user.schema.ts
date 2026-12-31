@@ -14,7 +14,11 @@ export const createUserSchema = z.object({
 // turns `update User` into privilege escalation. Role changes go through the
 // dedicated, grant-checked paths instead — `PUT /v1/users/:userId/roles` for
 // the dynamic-RBAC join and the admin plugin's `set-role` for `user.role`.
-export const updateUserSchema = createUserSchema.partial().omit({ email: true, role: true });
+export const updateUserSchema = createUserSchema
+  .partial()
+  .omit({ email: true, role: true })
+  // May be empty: someone who signed up under one word has no last name.
+  .extend({ lastName: z.string().trim().optional() });
 
 export const userResponseSchema = z.object({
   id: z.string().uuid(),

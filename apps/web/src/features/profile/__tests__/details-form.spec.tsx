@@ -93,10 +93,19 @@ describe('DetailsForm', () => {
 
   it('refuses a name made of spaces', async () => {
     const { onSubmit } = openCard();
+    type('firstName', '   ');
+    fireEvent.click(button('save'));
+
+    await waitFor(() => expect(field('firstName').getAttribute('aria-invalid')).toBe('true'));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  // As an account signed up under one word has it: requiring one would lock its owner's card.
+  it('saves with no last name', async () => {
+    const { onSubmit } = openCard();
     type('lastName', '   ');
     fireEvent.click(button('save'));
 
-    await waitFor(() => expect(field('lastName').getAttribute('aria-invalid')).toBe('true'));
-    expect(onSubmit).not.toHaveBeenCalled();
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ lastName: '' }));
   });
 });

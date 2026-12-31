@@ -10,7 +10,8 @@ import { runAllMigrations } from './run-migrations';
 /**
  * The application booted whole, over real Postgres and Redis, for what only
  * the wiring between Better Auth and the API can show: which session fields and
- * which names a client may write through Better Auth's own routes.
+ * which names a client may write through Better Auth's own routes, and that the
+ * API reads every account those routes and a provider can make.
  */
 describe('Auth (integration)', () => {
   let app: INestApplication;
@@ -116,6 +117,29 @@ describe('Auth (integration)', () => {
         user.id,
       ]);
       expect(rows).toEqual([{ firstName: 'Ada' }]);
+    });
+  });
+
+  describe('an account with no last name', () => {
+    // As `splitName` stores a provider's one-word name.
+    it('is read and edited like any other', async () => {
+      const signedUp = await signUp({ name: 'Cher', firstName: 'Cher', lastName: 'Sarkisian' });
+      const token = signedUp.headers.get('set-auth-token') ?? '';
+      const { user } = (await signedUp.json()) as { user: { id: string } };
+      await dataSource.query(`UPDATE "user" SET "lastName" = '' WHERE "id" = $1`, [user.id]);
+      const headers = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
+
+      const read = await fetch(`${baseUrl}/api/v1/profile`, { headers });
+      expect(read.status).toBe(200);
+      expect(await read.json()).toMatchObject({ firstName: 'Cher', lastName: '' });
+
+      const edited = await fetch(`${baseUrl}/api/v1/profile`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ firstName: 'Cher', lastName: '', jobTitle: 'Singer' }),
+      });
+      expect(edited.status).toBe(200);
+      expect(await edited.json()).toMatchObject({ lastName: '', jobTitle: 'Singer' });
     });
   });
 
