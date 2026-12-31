@@ -30,7 +30,7 @@ export class AcceptInvitationHttpController {
   @Version('1')
   @RequireScopes('invitations:write')
   @ApiOperation({ summary: 'Accept an invitation' })
-  @ApiResponse({ status: 200, type: InvitationResponseDto })
+  @ApiResponse({ status: 201, type: InvitationResponseDto })
   async accept(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,

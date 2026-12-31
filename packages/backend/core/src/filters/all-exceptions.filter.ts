@@ -24,6 +24,7 @@ import {
   titleForStatus,
 } from '../errors/problem-details';
 import { recordErrorCode, recordFailureLogged, stripQuery } from '../logging/pino-http-options';
+import { boundUpstreamWords } from '../logging/upstream-words';
 import { RequestContextService } from '../services/request-context.service';
 
 /** What a 5xx tells the client. Anything more would leak internals. */
@@ -46,7 +47,9 @@ const INTERNAL_ERROR_DETAIL =
  * what ties the client's report back to the logged stack trace.
  *
  * Every 5xx is logged here, once, with its stack; the request's own line then
- * only says how it completed.
+ * only says how it completed. A 4xx is logged here only when a system we do not
+ * run refused the call: the answer leaves its words out, so this line is where
+ * they are.
  */
 @Injectable()
 @Catch()
@@ -69,14 +72,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
       correlationId: RequestContextService.getCorrelationId(),
     });
 
+    const said = exception instanceof AppError ? exception.upstreamMessage : undefined;
     if (problem.status >= HttpStatus.INTERNAL_SERVER_ERROR) {
-      this.logger.error(
-        `${problem.status} on ${problem.instance ? stripQuery(problem.instance) : 'unknown route'}${
-          problem.correlationId ? ` [${problem.correlationId}]` : ''
-        }`,
-        stackOf(exception),
-      );
+      this.logger.error(headlineOf(problem), stackOf(exception, said));
       recordFailureLogged(response);
+    } else if (said) {
+      this.logger.warn({
+        message: headlineOf(problem),
+        errorCode: problem.code,
+        said: boundUpstreamWords(said),
+      });
     }
 
     recordErrorCode(response, problem.code);
@@ -176,14 +181,22 @@ export class AllExceptionsFilter implements ExceptionFilter {
   }
 }
 
+/** What the log calls a failed request: its status, its path and its correlation id. */
+function headlineOf(problem: ProblemDetails): string {
+  const path = problem.instance ? stripQuery(problem.instance) : 'unknown route';
+  return `${problem.status} on ${path}${problem.correlationId ? ` [${problem.correlationId}]` : ''}`;
+}
+
 /** How many causes of an error are logged under it. */
 const CAUSES_LOGGED = 3;
 
 /**
  * An error's stack with its causes' under it: the stack alone names a wrapped
- * failure (`new AppError(…, { cause })`) and not what went wrong.
+ * failure (`new AppError(…, { cause })`) and not what went wrong. What an
+ * upstream said goes under them, since the logger takes a stack only beside a
+ * plain message: with fields it would log the stack as the message.
  */
-function stackOf(exception: unknown): string {
+function stackOf(exception: unknown, said?: string): string {
   if (!(exception instanceof Error)) return String(exception);
   const stacks = [exception.stack ?? String(exception)];
   let cause = exception.cause;
@@ -191,6 +204,7 @@ function stackOf(exception: unknown): string {
     stacks.push(`Caused by: ${cause.stack ?? String(cause)}`);
     cause = cause.cause;
   }
+  if (said) stacks.push(`Upstream said: ${boundUpstreamWords(said)}`);
   return stacks.join('\n');
 }
 

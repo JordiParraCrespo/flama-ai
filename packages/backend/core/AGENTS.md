@@ -36,7 +36,8 @@ src/
   exception as `application/problem+json`; the wire type lives in
   `@flama/shared` (`ProblemDetails`) so clients share it. An error's catalog
   message is the stable problem `title` — per-request specifics belong in
-  `AppError`'s `detail`/`extensions`, never interpolated into the message. When
+  `AppError`'s `detail`/`extensions`, never interpolated into the message. What
+  a vendor said goes in `upstreamMessage`: logged, never sent. When
   adding an error code, add a row to `apps/docs/docs/errors.md`: problem `type`
   URIs are anchors on that page.
 - **Metric labels are closed sets.** A label value comes from a list the code

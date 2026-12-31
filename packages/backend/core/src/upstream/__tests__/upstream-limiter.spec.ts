@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { ErrorDefinition } from '../../errors/app.error';
 import { UpstreamLimiter } from '../upstream-limiter';
@@ -61,6 +62,20 @@ describe('UpstreamLimiter', () => {
       code: 'X_001',
     });
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  // What breaks this: a vendor's sentence, in its language and about its quotas, shown as ours.
+  it('describes a rate refusal in our words, and logs the provider’s', async () => {
+    const logged = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const limiter = new UpstreamLimiter('Example', LIMITED, undefined, OPTIONS);
+    const refusal = answer(429, { 'retry-after': '30' }, '{"message":"Quota of project 42 spent"}');
+
+    await expect(limiter.exchange('app', async () => refusal)).rejects.toMatchObject({
+      detail: 'Example asked us to slow down; try again in 30 seconds.',
+    });
+    const lines = logged.mock.calls.map(([line]) => line);
+    logged.mockRestore();
+    expect(lines).toEqual([expect.objectContaining({ said: 'Quota of project 42 spent' })]);
   });
 
   it('hands back a refusal that is not about rate, with its body read once', async () => {

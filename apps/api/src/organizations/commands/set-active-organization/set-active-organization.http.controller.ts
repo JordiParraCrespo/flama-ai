@@ -34,7 +34,7 @@ export class SetActiveOrganizationHttpController {
   @ApiOperation({
     summary: 'Set the active organization for the current session',
   })
-  @ApiResponse({ status: 200, type: OrganizationResponseDto })
+  @ApiResponse({ status: 201, type: OrganizationResponseDto })
   async setActive(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,

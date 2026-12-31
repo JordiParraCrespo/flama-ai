@@ -165,6 +165,8 @@ before parameterized ones (e.g. `:id`).
 ## Swagger decorators required
 
 All API endpoints need `@ApiOperation`, `@ApiResponse`, and `@ApiTags` decorators for the auto-generated client (`pnpm generate:api-client`).
+A `@Post()` answers 201 unless `@HttpCode` says otherwise, so that is the status
+its `@ApiResponse` names.
 
 ## Validation
 

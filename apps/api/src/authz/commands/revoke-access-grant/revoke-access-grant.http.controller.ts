@@ -37,6 +37,11 @@ export class RevokeAccessGrantHttpController {
   @RequireScopes('roles:write')
   @ApiOperation({ summary: 'Revoke an access grant' })
   @ApiResponse({ status: 204, description: 'Revoked' })
+  @ApiProblemResponse({
+    status: 400,
+    description: 'There is no active organization',
+    code: 'GRANT_004',
+  })
   @ApiProblemResponse({ status: 404, description: 'Access grant not found', code: 'GRANT_001' })
   async revoke(
     @CurrentAccessScope() scope: AccessScope,

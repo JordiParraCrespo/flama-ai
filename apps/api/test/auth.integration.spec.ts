@@ -1,14 +1,17 @@
 import { randomUUID } from 'node:crypto';
+import { SanitizePipe } from '@flama/backend-core';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { ZodValidationPipe } from 'nestjs-zod';
 import { GenericContainer, type StartedTestContainer, Wait } from 'testcontainers';
 import { DataSource } from 'typeorm';
 import { runAllMigrations } from './run-migrations';
 
 /**
  * The application booted whole, over real Postgres and Redis, for what only
- * the wiring between Better Auth and the API can show: which session fields a
- * client may write through Better Auth's own routes.
+ * the wiring between Better Auth and the API can show: which session fields and
+ * which names a client may write through Better Auth's own routes, and that the
+ * API reads every account those routes and a provider can make.
  */
 describe('Auth (integration)', () => {
   let app: INestApplication;
@@ -54,6 +57,7 @@ describe('Auth (integration)', () => {
     app = moduleRef.createNestApplication({ bodyParser: false });
     const { VersioningType } = await import('@nestjs/common');
     app.setGlobalPrefix('api');
+    app.useGlobalPipes(new SanitizePipe(), new ZodValidationPipe());
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
     await app.listen(0);
     baseUrl = (await app.getUrl()).replace('[::1]', '127.0.0.1');
@@ -72,6 +76,71 @@ describe('Auth (integration)', () => {
 
   it('should be defined', () => {
     expect(app).toBeDefined();
+  });
+
+  const signUp = (names: { name: string; firstName: string; lastName: string }) =>
+    fetch(`${baseUrl}/api/auth/sign-up/email`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email: `named-${randomUUID()}@example.com`,
+        password: 'Integration-test-password-1',
+        ...names,
+      }),
+    });
+
+  describe('a name made only of spaces', () => {
+    it('is refused by the sign-up route itself, and makes no account', async () => {
+      const count = () => dataSource.query(`SELECT count(*) FROM "user"`);
+      const before = await count();
+
+      const response = await signUp({ name: '   ', firstName: '   ', lastName: '   ' });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ code: 'BLANK_NAME' });
+      expect(await count()).toEqual(before);
+    });
+
+    it('is refused by the update route, and keeps the name there was', async () => {
+      const signedUp = await signUp({ name: 'Ada King', firstName: 'Ada', lastName: 'King' });
+      const token = signedUp.headers.get('set-auth-token') ?? '';
+      const { user } = (await signedUp.json()) as { user: { id: string } };
+
+      const response = await fetch(`${baseUrl}/api/auth/update-user`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify({ firstName: '   ' }),
+      });
+
+      expect(response.status).toBe(400);
+      const rows = await dataSource.query(`SELECT "firstName" FROM "user" WHERE "id" = $1`, [
+        user.id,
+      ]);
+      expect(rows).toEqual([{ firstName: 'Ada' }]);
+    });
+  });
+
+  describe('an account with no last name', () => {
+    // As `splitName` stores a provider's one-word name.
+    it('is read and edited like any other', async () => {
+      const signedUp = await signUp({ name: 'Cher', firstName: 'Cher', lastName: 'Sarkisian' });
+      const token = signedUp.headers.get('set-auth-token') ?? '';
+      const { user } = (await signedUp.json()) as { user: { id: string } };
+      await dataSource.query(`UPDATE "user" SET "lastName" = '' WHERE "id" = $1`, [user.id]);
+      const headers = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
+
+      const read = await fetch(`${baseUrl}/api/v1/profile`, { headers });
+      expect(read.status).toBe(200);
+      expect(await read.json()).toMatchObject({ firstName: 'Cher', lastName: '' });
+
+      const edited = await fetch(`${baseUrl}/api/v1/profile`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ firstName: 'Cher', lastName: '', jobTitle: 'Singer' }),
+      });
+      expect(edited.status).toBe(200);
+      expect(await edited.json()).toMatchObject({ lastName: '', jobTitle: 'Singer' });
+    });
   });
 
   describe('a session’s own update', () => {

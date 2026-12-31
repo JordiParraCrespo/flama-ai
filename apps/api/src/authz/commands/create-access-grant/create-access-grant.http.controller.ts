@@ -47,8 +47,9 @@ export class CreateAccessGrantHttpController {
   })
   @ApiProblemResponse({
     status: 400,
-    description: 'The named principal does not belong to this organization',
-    code: 'GRANT_003',
+    description:
+      'The named principal does not belong to this organization, or there is no active organization',
+    code: ['GRANT_003', 'GRANT_004'],
   })
   async create(
     @CurrentAccessScope() scope: AccessScope,

@@ -52,6 +52,11 @@ export class CreateRoleHttpController {
       'A rule is malformed or its conditions use something the permission engine ignores; or there is no active organization, and the caller is not a platform admin',
     code: ['VALIDATION_FAILED', 'ROLE_008'],
   })
+  @ApiProblemResponse({
+    status: 403,
+    description: 'The rules exceed what the caller holds',
+    code: 'ROLE_005',
+  })
   async create(
     @Body() body: CreateRoleRequest,
     @CurrentUser() actor: { id: string; role?: string },

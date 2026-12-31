@@ -48,7 +48,7 @@ export function unwrapArray(value: unknown, key: string): unknown[] {
 export interface BetterAuthFailure {
   /** Better Auth's own `SCREAMING_SNAKE_CASE` code, when it set one. */
   upstreamCode?: string;
-  /** Better Auth's English explanation, used as the problem `detail`. */
+  /** Better Auth's English explanation, for the log and never the client. */
   message?: string;
   status: number;
 }
@@ -91,8 +91,9 @@ function readApiError(err: APIError): BetterAuthFailure {
  * response would degrade to a bare status phrase ("Conflict") with nothing for
  * a client to branch on.
  *
- * Nothing Better Auth said is lost — its code becomes the `upstreamCode`
- * extension member and its message the problem `detail`.
+ * Its code becomes the `upstreamCode` extension member; its English sentence
+ * is logged (`upstreamMessage`) and stays out of the document, whose words are
+ * the catalog's.
  *
  * ```ts
  * const invokeOrganizationApi = betterAuthInvoker(mapOrganizationError);
@@ -107,7 +108,7 @@ export function betterAuthInvoker(mapper: BetterAuthErrorMapper) {
       if (err instanceof APIError) {
         const failure = readApiError(err);
         throw new AppError(mapper(failure), {
-          detail: failure.message,
+          upstreamMessage: failure.message,
           extensions: failure.upstreamCode ? { upstreamCode: failure.upstreamCode } : undefined,
           cause: err,
         });

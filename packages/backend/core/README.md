@@ -42,6 +42,9 @@ import {
 
 // The catalog message titles the problem type; `detail` describes this request.
 throw new AppError(UserErrors.NOT_FOUND, { detail: `No user with id ${id}` });
+
+// A vendor's own sentence is logged and never sent to the client.
+throw new AppError(BillingErrors.REFUSED, { upstreamMessage: body.error.message });
 ```
 
 Metrics are declared next to what they measure and registered on the one

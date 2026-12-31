@@ -21,7 +21,7 @@ export class UserEntity {
   ) {}
 
   get fullName(): string {
-    return `${this.firstName} ${this.lastName}`;
+    return `${this.firstName} ${this.lastName}`.trim();
   }
 
   /** Fallback for the avatar: the initials shown when there is no picture. */

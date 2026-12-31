@@ -85,6 +85,37 @@ describe('AllExceptionsFilter', () => {
     expect(handle(new AppError(USER_NOT_FOUND)).setHeader).not.toHaveBeenCalled();
   });
 
+  // What breaks this: a refusal whose reason is nowhere, neither in the answer nor in the log.
+  it.each([
+    [409, 'warn'],
+    [502, 'error'],
+  ] as const)(
+    'logs what a system said when it refused the call behind a %i, and never tells the client',
+    (httpStatus, level) => {
+      const logged = vi.spyOn(Logger.prototype, level).mockImplementation(() => undefined);
+      const { problem } = handle(
+        new AppError(
+          { code: 'VENDOR_002', message: 'The vendor refused', httpStatus },
+          { upstreamMessage: 'Two approvals are expected' },
+        ),
+      );
+      const calls = logged.mock.calls.map((call) => JSON.stringify(call));
+      logged.mockRestore();
+
+      expect(calls).toEqual([expect.stringContaining('Two approvals are expected')]);
+      expect(JSON.stringify(problem())).not.toContain('approvals');
+    },
+  );
+
+  it('logs a vendor of many words in one bounded line, cut between characters', () => {
+    const logged = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    handle(new AppError(USER_NOT_FOUND, { upstreamMessage: '😀'.repeat(600) }));
+    const [line] = logged.mock.calls[0];
+    logged.mockRestore();
+
+    expect(line).toMatchObject({ said: `${'😀'.repeat(499)}…` });
+  });
+
   it('serves problem documents as application/problem+json', () => {
     const { status, contentType, problem } = handle(new AppError(USER_NOT_FOUND));
 

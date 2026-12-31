@@ -1,5 +1,5 @@
 import type { AccessScope } from '@flama/backend-authz';
-import { ApiAuthProblemResponses } from '@flama/backend-core';
+import { ApiAuthProblemResponses, ApiProblemResponse } from '@flama/backend-core';
 import type { Paginated } from '@flama/backend-ddd';
 import { Controller, Get, Query, UseGuards, UseInterceptors, Version } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
@@ -54,6 +54,11 @@ export class FindAccessGrantsHttpController {
     description: 'Items per page (default: 20, max: 100)',
   })
   @ApiResponse({ status: 200, type: PaginatedAccessGrantsResponseDto })
+  @ApiProblemResponse({
+    status: 400,
+    description: 'There is no active organization',
+    code: 'GRANT_004',
+  })
   async list(
     @CurrentAccessScope() scope: AccessScope,
     @Query() query: FindAccessGrantsRequest,

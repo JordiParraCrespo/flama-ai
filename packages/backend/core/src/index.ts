@@ -4,6 +4,7 @@ export {
   ApiAuthProblemResponses,
   ApiProblemResponse,
   type ApiProblemResponseOptions,
+  GUARD_FORBIDDEN,
 } from './decorators/api-problem-response.decorator';
 export { InvalidParamDto, ProblemDetailsDto } from './dtos/problem-details.dto';
 export {

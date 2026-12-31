@@ -7,12 +7,14 @@ import { expo } from '@better-auth/expo';
 import { userAdditionalFields } from '@flama/auth';
 import { Logger } from '@nestjs/common';
 import { betterAuth } from 'better-auth';
+import { createAuthMiddleware } from 'better-auth/api';
 import { admin, bearer, twoFactor } from 'better-auth/plugins';
 import { Pool } from 'pg';
 import { superadminIdsFromEnv } from '../../config/admin.config';
 import { orUndefined } from '../../config/env';
 import { adminPluginRoles } from './admin-roles.util';
 import { authIpAddressOptions } from './auth-client-ip.util';
+import { refuseBlankName } from './blank-name-gate.util';
 import { emailQueue, enqueueEmailBestEffort } from './email-queue.util';
 // flama:begin mobile
 import { appSchemeOrigins } from './mobile-app-auth.util';
@@ -195,6 +197,9 @@ export const auth = betterAuth({
     // Declared in @flama/auth so the web/mobile clients' `inferAdditionalFields`
     // consume the same schema and cannot drift from the server.
     additionalFields: userAdditionalFields,
+  },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => refuseBlankName(ctx.path, ctx.body)),
   },
   databaseHooks: {
     user: {
