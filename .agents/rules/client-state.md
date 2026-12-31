@@ -37,6 +37,8 @@ elsewhere.
   time) is retried on the next chance**, not given up after one failure. A
   retry after a lost response checks whether the first attempt landed before
   failing on a precondition that attempt changed.
+- **A value this build does not know is said to be unknown**, never drawn as
+  none, off or fine: the API can be newer than an open tab or an installed app.
 
 ## A late answer never wins
 
@@ -52,7 +54,9 @@ elsewhere.
   thing (a reorder, then another reorder; a toggle flipped twice) can answer
   out of order; keep a sequence or compare with the snapshot the save started
   from, and drop the stale answer. An edit dialog compares the person's edits
-  with the snapshot it opened on, not with what has loaded since.
+  with the snapshot it opened on, not with what has loaded since, and sends
+  only what the person changed: a field they did not touch may be newer than
+  the form.
 - **A refetch never changes what the person is acting on.** The target of a
   pending confirm (remove this member, revoke this role) is held by id from
   the moment it was shown, not re-read from the list position.
