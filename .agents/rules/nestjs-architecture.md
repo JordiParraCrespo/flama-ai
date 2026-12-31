@@ -285,7 +285,8 @@ A catalog entry alone is not enough. Adding one means:
 3. a row in `apps/docs/docs/errors.md` — the problem `type` URI is an anchor on
    that page, so an undocumented code points at a dead link;
 4. a message under `errors.byCode.<CODE>` in **every** locale in
-   `packages/translations`, or the apps fall back to a generic sentence.
+   `packages/translations`, or the apps fall back to a generic sentence
+   (`error-code-translations.spec.ts` fails without it).
 
 ## Event-driven async processing (transactional outbox)
 
