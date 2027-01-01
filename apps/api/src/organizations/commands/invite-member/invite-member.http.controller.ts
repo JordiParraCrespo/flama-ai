@@ -1,4 +1,4 @@
-import { ApiAuthProblemResponses } from '@flama/backend-core';
+import { ApiAuthProblemResponses, ApiProblemResponse } from '@flama/backend-core';
 import type { AggregateID } from '@flama/backend-ddd';
 import {
   Body,
@@ -43,6 +43,12 @@ export class InviteMemberHttpController {
   @CheckPolicies({ action: 'create', subject: 'Invitation' })
   @ApiOperation({ summary: 'Invite a member to an organization' })
   @ApiResponse({ status: 201, type: InvitationResponseDto })
+  @ApiProblemResponse({
+    status: 404,
+    description:
+      'The organization does not exist, or is not visible to the caller, or the invitation was removed before it could be read back',
+    code: ['ORG_001', 'ORG_008'],
+  })
   async invite(
     @Req() req: Request,
     @Param('orgId', ParseUUIDPipe) orgId: string,

@@ -1,4 +1,4 @@
-import { ApiAuthProblemResponses } from '@flama/backend-core';
+import { ApiAuthProblemResponses, ApiProblemResponse } from '@flama/backend-core';
 import { Controller, Get, UseGuards, Version } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
@@ -28,6 +28,11 @@ export class GetMeHttpController {
   @RequireScopes('profile:read')
   @ApiOperation({ summary: 'Get current user profile' })
   @ApiResponse({ status: 200, type: UserResponseDto })
+  @ApiProblemResponse({
+    status: 404,
+    description: 'The account no longer exists',
+    code: 'USER_001',
+  })
   async me(@CurrentUser('id') userId: string): Promise<UserResponseDto> {
     const user = await this.queryBus.execute<FindUserByIdQuery, UserEntity>(
       new FindUserByIdQuery(userId),
