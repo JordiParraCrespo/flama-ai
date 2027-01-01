@@ -890,6 +890,10 @@ export type MeErrors = {
      * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
      */
     403: ProblemDetailsDto;
+    /**
+     * USER_001 — The account no longer exists
+     */
+    404: ProblemDetailsDto;
 };
 
 export type MeError = MeErrors[keyof MeErrors];
@@ -1111,6 +1115,10 @@ export type CreateErrors = {
      * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
      */
     403: ProblemDetailsDto;
+    /**
+     * GRANT_001 — The grant was removed before it could be read back
+     */
+    404: ProblemDetailsDto;
 };
 
 export type CreateError = CreateErrors[keyof CreateErrors];
@@ -1221,6 +1229,10 @@ export type Create2Errors = {
      * AUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this
      */
     403: ProblemDetailsDto;
+    /**
+     * ROLE_001 — The role was deleted before it could be read back
+     */
+    404: ProblemDetailsDto;
     /**
      * ROLE_002 — A role with this name already exists
      */
@@ -2114,7 +2126,7 @@ export type InviteErrors = {
      */
     403: ProblemDetailsDto;
     /**
-     * ORG_001 — The organization does not exist, or is not visible to the caller
+     * ORG_001 / ORG_008 — The organization does not exist, or is not visible to the caller, or the invitation was removed before it could be read back
      */
     404: ProblemDetailsDto;
     /**

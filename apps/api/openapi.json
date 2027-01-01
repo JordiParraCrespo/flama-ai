@@ -710,6 +710,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "USER_001 — The account no longer exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1138,6 +1148,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "GRANT_001 — The grant was removed before it could be read back",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1342,6 +1362,16 @@
           },
           "403": {
             "description": "ROLE_005 — The rules exceed what the caller holds\n\nAUTH_002 / TOKEN_004 / TOKEN_005 / TOKEN_006 / TOKEN_007 — The caller's roles, or their credential's scopes, do not permit this",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ROLE_001 — The role was deleted before it could be read back",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3085,7 +3115,7 @@
             }
           },
           "404": {
-            "description": "ORG_001 — The organization does not exist, or is not visible to the caller",
+            "description": "ORG_001 / ORG_008 — The organization does not exist, or is not visible to the caller, or the invitation was removed before it could be read back",
             "content": {
               "application/problem+json": {
                 "schema": {

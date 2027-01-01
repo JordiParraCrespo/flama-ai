@@ -1,5 +1,5 @@
 import { globSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { HttpStatus } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { scanRoutes } from './route-scopes';
@@ -11,9 +11,9 @@ import { scanRoutes } from './route-scopes';
  * answer, no refusal on a route that takes an id, and no code for an error the
  * route's own use case raises.
  *
- * The last reads the slice's controller and handler, where most refusals are
- * raised. An error thrown deeper (a policy, a repository) or in a use case the
- * controller also dispatches is not seen here.
+ * The last reads the slice's controller and handler, and the handler of every
+ * other use case the controller sends, such as the query that reads back what a
+ * command wrote. An error thrown deeper (a policy, a repository) is not seen here.
  */
 
 const SRC = resolve(__dirname, '..');
@@ -65,6 +65,22 @@ const raisedBy = (sources: readonly string[], codes: ReadonlyMap<string, string>
   ),
 ];
 
+/** Each handler's source, by the command or query it handles. */
+const handlersByMessage = (sources: readonly string[]): ReadonlyMap<string, string> =>
+  new Map(
+    sources.flatMap((source) =>
+      [...source.matchAll(/@(?:Command|Query)Handler\((\w+)\)/g)].map(
+        ([, message]) => [message, source] as const,
+      ),
+    ),
+  );
+
+/** The handlers of what a controller sends, in its own slice or another. */
+const handlersSentBy = (controller: string, handlers: ReadonlyMap<string, string>) =>
+  [...controller.matchAll(/new (\w+(?:Command|Query))\(/g)].flatMap(
+    ([, message]) => handlers.get(message) ?? [],
+  );
+
 const undocumented = ({ responses = {} }: Operation, codes: readonly string[]) => {
   const text = Object.values(responses)
     .map((response) => response.description ?? '')
@@ -76,6 +92,7 @@ const { paths } = JSON.parse(read(join(SRC, '../openapi.json'))) as {
   paths: Readonly<Record<string, Readonly<Record<string, Operation>>>>;
 };
 const CODES = errorCodes(globSync(`${SRC}/**/*.errors.ts`).map(read));
+const HANDLERS = handlersByMessage(globSync(`${SRC}/**/*-handler.ts`).map(read));
 
 const routes = scanRoutes().routes.map(({ route, file }) => {
   const [verb, path] = route.split(' ');
@@ -86,8 +103,8 @@ const routes = scanRoutes().routes.map(({ route, file }) => {
 const slices = routes.flatMap(({ operation, file, ...route }) => {
   if (!operation || !file.endsWith('.http.controller.ts')) return [];
   const controller = read(file);
-  const handlers = globSync(`${dirname(file)}/*-handler.ts`).map(read);
-  return [{ ...route, operation, controller, sources: [controller, ...handlers] }];
+  const sources = [controller, ...handlersSentBy(controller, HANDLERS)];
+  return [{ ...route, operation, controller, sources }];
 });
 
 describe('what a route documents', () => {
@@ -111,7 +128,7 @@ describe('what a route documents', () => {
     expect(silent.map(({ route }) => route).sort()).toEqual(Object.keys(NOTHING_TO_REFUSE).sort());
   });
 
-  it('documents the code of every error the use case raises itself', () => {
+  it('documents the code of every error its use cases raise themselves', () => {
     const missing = slices.flatMap(({ route, operation, sources }) =>
       undocumented(operation, raisedBy(sources, CODES)).map((code) => `${route} ${code}`),
     );
@@ -145,5 +162,16 @@ describe('the checks themselves', () => {
         'WIDGET_002',
       ]),
     ).toEqual(['WIDGET_002']);
+  });
+
+  it('follow a controller to every use case it sends, whichever slice handles it', () => {
+    const made = '@CommandHandler(MakeWidgetCommand)\nexport class MakeWidgetCommandHandler {}';
+    const readBack = '@QueryHandler(FindWidgetQuery)\nexport class FindWidgetQueryHandler {}';
+    const controller = 'send(new MakeWidgetCommand({}));\nsend(new FindWidgetQuery(id));';
+
+    expect(handlersSentBy(controller, handlersByMessage([readBack, made]))).toEqual([
+      made,
+      readBack,
+    ]);
   });
 });
